@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Controls the test VM. Run it without arguments for help.
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"; . ./env.sh
+remote() { ssh "${SSH_OPTS[@]}" "$VM_USER@$(vm_ip)" "$@"; }
+# Runs something inside the Hyprland session (hyprctl, grim...)
+session() { remote "export LC_ALL=C.UTF-8 XDG_RUNTIME_DIR=/run/user/\$(id -u)
+  export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \$XDG_RUNTIME_DIR/hypr | head -1)
+  export WAYLAND_DISPLAY=\$(basename \$(ls \$XDG_RUNTIME_DIR/wayland-? | head -1))
+  $*"; }
+is_off() { [ "$(virsh domstate "$VM" | head -1)" = "shut off" ]; }
+power_off() {
+  is_off && return
+  virsh shutdown "$VM" >/dev/null
+  for _ in {1..60}; do is_off && return; sleep 1; done
+  echo "It did not shut down in 60 s" >&2; exit 1
+}
+start() { virsh start "$VM"; wait_ssh "$VM_USER"; }
+
+cmd=${1:-}; shift || true
+case $cmd in
+  on)      start ;;
+  off)     power_off ;;
+  reboot)  power_off; start ;;
+  view)    setsid -f virt-manager --connect "$LIBVIRT_DEFAULT_URI" --show-domain-console "$VM" &>/dev/null </dev/null ;;
+  ssh)     remote "$@" ;;
+  run)     session "$*" ;;
+  install) # the current checkout, through the real installer
+           remote "rm -rf ~/perigee"
+           git -C .. ls-files -co --exclude-standard --deduplicate | rsync -a --files-from=- --ignore-missing-args -e "ssh ${SSH_OPTS[*]}" .. "$VM_USER@$(vm_ip):perigee/"
+           remote "~/perigee/install.sh --yes $*" ;;
+  fake)    remote 'bash -s' < simulate.sh ;;
+  sync)    for d in ../config/*/; do
+             rsync -a --delete --delay-updates --exclude extras -e "ssh ${SSH_OPTS[*]}" "$d" "$VM_USER@$(vm_ip):.config/$(basename "$d")/"
+           done
+           session "hyprctl reload; hyprctl configerrors
+             pgrep -x qs >/dev/null || hyprctl dispatch 'hl.dsp.exec_cmd(\"qs\")'" ;;
+  log)     session "qs log $*" ;;
+  shot)    session "grim -" > "${1:?usage: vm shot file.png}" ;;
+  snap)    power_off; virsh snapshot-create-as "$VM" "${1:?name}"; start ;;
+  revert)  power_off; virsh snapshot-revert "$VM" "${1:-clean}"; start ;;
+  snaps)   virsh snapshot-list "$VM" ;;
+  *) cat <<U
+usage: vm/vm <command>
+  on | off | reboot     waits until SSH is up
+  view                  open the screen of the VM
+  ssh [cmd]             shell, or a single command
+  run <cmd>             command inside the Hyprland session
+  install [options]     run install.sh from this checkout
+  fake                  simulate GPUs and a battery; reboot afterwards
+  sync                  copy config/ and reload
+  log                   log of the interface
+  shot <file.png>       screenshot
+  snap <name>           save the state
+  revert [name]         go back to a state (default: clean)
+  snaps                 list the states
+U
+  ;;
+esac

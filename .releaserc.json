@@ -1,0 +1,27 @@
+{
+  "branches": [
+    "main"
+  ],
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "git archive --format=tar.gz -o perigee.tar.gz HEAD config omf tools packages.txt install.sh LICENSE"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          "install.sh",
+          "perigee.tar.gz"
+        ],
+        "successComment": false,
+        "failComment": false,
+        "releasedLabels": false
+      }
+    ]
+  ]
+}

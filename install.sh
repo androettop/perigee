@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Installs or updates Perigee on Arch Linux.
+#   install.sh [--yes] [--login-screen]
+# From a checkout it installs that copy; otherwise it downloads the latest release.
+set -euo pipefail
+
+RELEASE=${PERIGEE_RELEASE:-https://github.com/androettop/perigee/releases/latest/download/perigee.tar.gz}
+yes=false login=false
+for arg; do
+  case $arg in
+    -y|--yes) yes=true ;;
+    --login-screen) login=true ;;
+    *) echo "usage: install.sh [--yes] [--login-screen]" >&2; exit 2 ;;
+  esac
+done
+
+blue=$'\e[38;2;43;131;255m' red=$'\e[31m' dim=$'\e[2m' bold=$'\e[1m' off=$'\e[0m'
+[ -t 1 ] || blue='' red='' dim='' bold='' off=''
+tmp=$(mktemp -d) log=$(mktemp -t perigee-XXXX.log)
+cleanup() { rm -rf "$tmp"; [ ! -t 1 ] || printf '\e[?25h'; }
+trap cleanup EXIT
+
+fail() { printf '\n  %s■ %s%s\n\n' "$red" "$1" "$off" >&2; exit 1; }
+note() { printf '    %s%s%s\n' "$dim" "$1" "$off"; }
+
+# ask <question>: true unless the answer is no
+ask() {
+  $yes && return
+  local answer
+  printf '  %s:%s %s %s[Y/n]%s ' "$blue$bold" "$off" "$1" "$dim" "$off"
+  read -r answer < /dev/tty || fail "No terminal to ask on. Use --yes."
+  [[ ! $answer =~ ^[nN] ]]
+}
+
+# step <text> <command...>: runs it quietly, with a bar while it works
+step() {
+  local text=$1 i=0 pid; shift
+  "$@" >>"$log" 2>&1 </dev/null & pid=$!
+  if [ -t 1 ]; then
+    printf '\e[?25l'
+    while kill -0 $pid 2>/dev/null; do
+      printf '\r  %s%s%s %s ' "$blue" "$(bar $((i++ % 6)))" "$off" "$text"
+      sleep 0.12
+    done
+    printf '\r\e[K\e[?25h'
+  fi
+  if ! wait $pid; then
+    tail -n 15 "$log" >&2
+    fail "$text failed. Full log: $log"
+  fi
+  printf '  %s■%s %s\n' "$blue" "$off" "$text"
+}
+bar() { local s='■     ■     '; printf '%s' "${s:$((6 - $1)):6}"; }
+
+fetch() { curl -fsSL "$RELEASE" | tar xz -C "$tmp"; }
+packages() { sudo pacman -Syu --noconfirm --needed $(< "$source/packages.txt"); }
+services() {
+  sudo systemctl enable --now bluetooth power-profiles-daemon
+  # Only if nothing else manages the network
+  systemctl -q is-active systemd-networkd iwd dhcpcd connman || sudo systemctl enable --now NetworkManager
+}
+configs() {
+  local dir backup="$HOME/.config/perigee-backup/$(date +%F_%H-%M-%S)"
+  for dir in "$source"/config/*/; do
+    dir=$(basename "$dir")
+    if [ -e "$HOME/.config/$dir" ] && ! diff -rq -x extras "$source/config/$dir" "$HOME/.config/$dir" >/dev/null; then
+      mkdir -p "$backup"
+      mv "$HOME/.config/$dir" "$backup/"
+    fi
+    mkdir -p "$HOME/.config/$dir"
+    cp -a "$source/config/$dir/." "$HOME/.config/$dir/"
+    # Extras are not part of the release: they stay
+    [ ! -d "$backup/$dir/extras" ] || mv "$backup/$dir/extras" "$HOME/.config/$dir/"
+  done
+  mkdir -p ~/.local/state/perigee ~/.local/share/wallpapers ~/.cache/perigee/wallpapers
+  [ ! -d "$backup" ] || echo "$backup" > "$tmp/backup"
+}
+# Kitty opens fish with oh-my-fish and our theme; the login shell stays as it is.
+fish_setup() {
+  if [ ! -d "$HOME/.local/share/omf" ]; then
+    curl -fsSL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install -o "$tmp/omf-install"
+    fish "$tmp/omf-install" --noninteractive --yes
+  fi
+  mkdir -p "$HOME/.config/omf/themes"
+  rm -rf "$HOME/.config/omf/themes/perigee"
+  cp -a "$source/omf/perigee" "$HOME/.config/omf/themes/"
+  fish -c "omf theme perigee"
+}
+reload() {
+  hyprctl reload
+  pkill -x qs || true
+  hyprctl dispatch 'hl.dsp.exec_cmd("qs")'
+}
+
+printf '\n  %s:%sperigee%s\n' "$blue$bold" "$off$bold" "$off"
+note "Hyprland with its own interface"
+echo
+
+[ "$EUID" != 0 ] || fail "Run it as your user, not as root."
+command -v pacman >/dev/null || fail "This only works on Arch Linux."
+command -v sudo >/dev/null || fail "sudo is missing."
+
+note "It updates the system, installs the packages it needs and"
+note "replaces ~/.config/{hypr,quickshell,kitty}, keeping a backup,"
+note "and sets up fish with oh-my-fish for the terminal."
+echo
+ask "Continue?" || exit 0
+sudo -n true 2>/dev/null || { [ -r /dev/tty ] && sudo -v < /dev/tty; } || fail "sudo is needed to install packages."
+while sleep 50; do sudo -n true; done 2>/dev/null & keepalive=$!
+trap 'kill $keepalive 2>/dev/null; cleanup' EXIT
+echo
+
+here=$(dirname "$(realpath "${BASH_SOURCE[0]:-/}")")
+if [ -f "$here/packages.txt" ] && [ -d "$here/config" ]; then
+  source=$here
+else
+  source=$tmp
+  step "Latest release" fetch
+fi
+step "Packages" packages
+step "Services" services
+step "Configuration" configs
+step "Fish" fish_setup
+[ ! -f "$tmp/backup" ] || note "Backup in $(sed "s|^$HOME|~|" "$tmp/backup")"
+
+if $login || { ! $yes && ! systemctl -q is-enabled display-manager 2>/dev/null && { echo; ask "Add the login screen?"; }; }; then
+  step "Login screen" sudo "$source/tools/login-screen.sh"
+fi
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  step "Reload" reload
+fi
+
+echo
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  note "Done. Super+/ lists the shortcuts."
+elif systemctl -q is-enabled display-manager 2>/dev/null; then
+  note "Done. Reboot and log in to Hyprland. Super+/ lists the shortcuts."
+else
+  note "Done. Run start-hyprland from a console. Super+/ lists the shortcuts."
+fi
+echo

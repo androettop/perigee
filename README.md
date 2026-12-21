@@ -1,0 +1,48 @@
+# Perigee
+
+A dark, minimal [Hyprland](https://hyprland.org) setup with its own interface written in [Quickshell](https://quickshell.org): bar, launcher, clipboard, side panel, notifications, screenshots, lock and login screens, and a settings window. No blur, one accent color, English and Spanish.
+
+![screenshot](docs/screenshots/terminals.png)
+
+More in [SCREENSHOTS.md](SCREENSHOTS.md).
+
+## Install
+
+On Arch Linux, as your user:
+
+```sh
+curl -fsSL https://github.com/androettop/perigee/releases/latest/download/install.sh | bash
+```
+
+It updates the system and installs the latest release: the packages in `packages.txt` and the configs for Hyprland, Quickshell and kitty, which opens fish with oh-my-fish and a theme of its own. Existing configs are moved to `~/.config/perigee-backup/`. It also offers a login screen (greetd). Run it again to update.
+
+Options: `--yes` asks nothing, `--login-screen` installs the login screen without asking.
+
+### With an AI agent
+
+> Install Perigee on this Arch Linux machine by running `curl -fsSL https://github.com/androettop/perigee/releases/latest/download/install.sh | bash -s -- --yes`. Then tell me where my old configs were backed up, and help me set my keyboard layout, monitors and time zones from the settings window (Super+I).
+
+## Use
+
+| Keys | |
+| --- | --- |
+| Super | launcher; type `:` for commands |
+| Super+/ | every shortcut |
+| Super+V | clipboard |
+| Super+N | side panel |
+| Super+T | theme |
+| Super+I | settings |
+| Super+Shift+S, Super+Shift+R | screenshot, recording |
+| Super+L, Super+Shift+E | lock, power menu |
+
+Choices are saved in `~/.local/state/perigee/`.
+
+The weather comes from [Open-Meteo](https://open-meteo.com), and only once you set a city. The bar can also show your Claude Code usage; it is off by default.
+
+Extras add optional features: clone one into `~/.config/quickshell/extras/<name>/` and log in again.
+
+To go back to the console login: `sudo systemctl disable greetd && sudo systemctl enable getty@tty1`.
+
+## License
+
+[MIT](LICENSE)

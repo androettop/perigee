@@ -1,0 +1,5 @@
+require("monitors")
+require("input")
+require("appearance")
+require("keybinds")
+require("autostart")
