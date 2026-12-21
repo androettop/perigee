@@ -10,27 +10,30 @@ Row {
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property int active: monitor?.activeWorkspace?.id ?? -1
     readonly property var used: Hyprland.workspaces.values.map(w => w.id).filter(i => i > 0)
-    readonly property int count: Math.max(Settings.workspaces, active, ...used)
+    // The fixed ones, then any other in use: some windows open in one with a huge number.
+    readonly property var numbers: {
+        const fixed = Array.from({ length: Settings.workspaces }, (_, i) => i + 1);
+        return [...new Set([...fixed, ...used, ...(active > 0 ? [active] : [])])].sort((a, b) => a - b);
+    }
 
     function go(n) {
         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${n} })`);
     }
 
     Repeater {
-        model: root.count
+        model: ScriptModel { values: root.numbers }
         Rectangle {
             id: workspace
-            required property int index
-            readonly property int n: index + 1
+            required property int modelData
+            readonly property int n: modelData
             readonly property bool current: n === root.active
-            visible: n <= Settings.workspaces || current || root.used.includes(n)
             width: number.width + 16
             height: 22
             color: !current ? "transparent" : root.monitor?.focused ? Theme.highlight : Theme.selection
             Label {
                 id: number
                 anchors.centerIn: parent
-                text: workspace.n
+                text: workspace.n > 99 ? "+" : workspace.n
                 font.bold: workspace.current
                 color: workspace.current && root.monitor?.focused ? Theme.base
                     : workspace.current || root.used.includes(workspace.n) || area.containsMouse ? Theme.ink : Theme.faint
