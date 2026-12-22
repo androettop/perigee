@@ -7,9 +7,9 @@ import Quickshell.Hyprland
 Singleton {
     id: root
 
-    property string panel: "" // "", open, clipboard, theme, help, commands, exit, notifications, session
+    property string panel: "" // "", open, clipboard, emoji, windows, theme, help, commands, exit, notifications, session
     property string monitor: ""
-    readonly property string prompt: ({ open: "o", clipboard: "p", theme: "t", help: "h", exit: "x" })[panel] ?? ""
+    readonly property string prompt: ({ open: "o", clipboard: "p", emoji: "e", theme: "t", help: "h", exit: "x" })[panel] ?? ""
 
     property bool settingsOpen: false
     property string settingsSection: "theme"

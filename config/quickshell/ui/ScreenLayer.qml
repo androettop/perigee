@@ -10,10 +10,12 @@ Scope {
 
     Wallpaper { screen: root.modelData }
     Bar { screen: root.modelData; panel: root.panel }
-    Launcher { screen: root.modelData; visible: ["open", "clipboard", "help", "commands", "exit"].includes(root.panel) }
+    Launcher { screen: root.modelData; visible: ["open", "clipboard", "emoji", "help", "commands", "exit"].includes(root.panel) }
     ThemePanel { screen: root.modelData; visible: root.panel === "theme" }
     SidePanel { screen: root.modelData; visible: root.panel === "notifications" }
     SessionScreen { screen: root.modelData; visible: UiState.panel === "session"; main: root.panel === "session" }
+
+    WindowSwitcher { screen: root.modelData; visible: root.panel === "windows" && Switcher.shown && Switcher.windows.length > 0 }
 
     LevelOsd { screen: root.modelData; monitor: root.modelData.name }
     Toasts { screen: root.modelData }

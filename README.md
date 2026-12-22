@@ -28,17 +28,28 @@ Options: `--yes` asks nothing, `--login-screen` installs the login screen withou
 | --- | --- |
 | Super | launcher; type `:` for commands |
 | Super+/ | every shortcut |
+| Alt+Tab | switch windows |
+| Super+Ctrl+arrows | resize the window |
 | Super+E | files (Nemo) |
+| Ctrl+Shift+Esc | task manager (btop) |
 | Super+V | clipboard |
+| Super+. | emojis |
 | Super+N | side panel |
 | Super+T | theme |
 | Super+I | settings |
 | Super+Shift+S, Super+Shift+R | screenshot, recording |
+| Super+Shift+T, Super+Shift+C | copy text, or a color, from the screen |
 | Super+L, Super+Shift+E | lock, power menu |
 
 Choices are saved in `~/.local/state/perigee/`.
 
 The weather comes from [Open-Meteo](https://open-meteo.com), and only once you set a city. The bar can also show your Claude Code usage; it is off by default.
+
+The launcher also does sums: type `12*4` and Enter copies the result. On a touchpad, three fingers sideways change the workspace.
+
+Your own Hyprland binds and rules go in `~/.config/hypr/user.lua`, and kitty options in `~/.config/kitty/user.conf`. Both load last, and updates keep them.
+
+Firefox, btop, mpv and the GTK apps follow the accent, the font and the rounding. Firefox and mpv pick up changes the next time they open, and Firefox needs to have been opened once before you log in. If you already have your own `userChrome.css`, `mpv.conf` or `gtk-4.0/gtk.css`, it stays as it is.
 
 Extras add optional features: clone one into `~/.config/quickshell/extras/<name>/` and log in again.
 

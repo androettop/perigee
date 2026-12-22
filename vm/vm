@@ -31,7 +31,7 @@ case $cmd in
            remote "~/perigee/install.sh --yes $*" ;;
   fake)    remote 'bash -s' < simulate.sh ;;
   sync)    for d in ../config/*/; do
-             rsync -a --delete --delay-updates --exclude extras -e "ssh ${SSH_OPTS[*]}" "$d" "$VM_USER@$(vm_ip):.config/$(basename "$d")/"
+             rsync -a --delete --delay-updates --exclude extras --exclude user.lua --exclude "user*.conf" -e "ssh ${SSH_OPTS[*]}" "$d" "$VM_USER@$(vm_ip):.config/$(basename "$d")/"
            done
            session "hyprctl reload; hyprctl configerrors
              pgrep -x qs >/dev/null || hyprctl dispatch 'hl.dsp.exec_cmd(\"qs\")'" ;;

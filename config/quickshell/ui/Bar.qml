@@ -8,7 +8,7 @@ import qs.services
 PanelWindow {
     id: root
     property string panel: ""
-    readonly property bool prompt: panel !== "" && panel !== "notifications"
+    readonly property bool prompt: !["", "notifications", "windows"].includes(panel)
 
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight

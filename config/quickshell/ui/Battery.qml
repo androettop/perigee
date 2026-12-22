@@ -4,7 +4,7 @@ import qs.services
 
 Item {
     id: root
-    readonly property bool low: SystemUsage.battery < 15 && !SystemUsage.charging
+    readonly property bool low: SystemUsage.battery <= 15 && !SystemUsage.charging
     implicitWidth: number.x + number.width
     implicitHeight: 13
     Rectangle {

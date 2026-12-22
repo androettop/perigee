@@ -38,11 +38,29 @@ ShellRoot {
     IpcHandler {
         target: "panel"
         function toggle(which: string): void {
-            if (["open", "clipboard", "theme", "notifications", "help", "exit", "session"].includes(which))
+            if (["open", "clipboard", "emoji", "theme", "notifications", "help", "exit", "session"].includes(which))
                 UiState.toggle(which);
         }
         function close(): void {
             UiState.close();
+        }
+    }
+
+    IpcHandler {
+        target: "windows"
+        function move(step: int): void {
+            Switcher.move(step);
+        }
+        function choose(): void {
+            Switcher.choose();
+        }
+    }
+
+    IpcHandler {
+        target: "theme"
+        function accent(color: string): void {
+            if (/^#[0-9a-f]{6}$/i.test(color))
+                Theme.paint(color.toLowerCase());
         }
     }
 

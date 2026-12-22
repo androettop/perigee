@@ -8,6 +8,7 @@ PanelWindow {
     id: root
     readonly property bool withPrompt: Capture.focused === screen?.name
     readonly property bool video: Capture.action === "video"
+    readonly property bool photo: Capture.action === "photo"
     property var from: null
     readonly property rect chosen: {
         const p = Qt.point(area.mouseX, area.mouseY);
@@ -110,7 +111,7 @@ PanelWindow {
                 root.confirm(Capture.mode === "window" ? root.snapshot() : Qt.rect(0, 0, root.width, root.height));
             else if (e.key === Qt.Key_A && root.video)
                 root.nextAudio();
-            else if (e.key === Qt.Key_G && !root.video)
+            else if (e.key === Qt.Key_G && root.photo)
                 Settings.saveScreenshots = !Settings.saveScreenshots;
         }
     }
@@ -129,7 +130,7 @@ PanelWindow {
             x: 14
             height: parent.height
             Label { height: parent.height; text: ":"; color: Theme.highlight; font.bold: true }
-            Label { height: parent.height; text: root.video ? "r" : "s"; color: Theme.muted; rightPadding: 16 }
+            Label { height: parent.height; text: root.video ? "r" : root.photo ? "s" : "ocr"; color: Theme.muted; rightPadding: 16 }
             Repeater {
                 model: Capture.modes
                 Rectangle {
@@ -155,6 +156,7 @@ PanelWindow {
             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
             spacing: 22
             MouseArea {
+                visible: root.video || root.photo
                 width: option.width; height: option.height
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.video ? root.nextAudio() : Settings.saveScreenshots = !Settings.saveScreenshots

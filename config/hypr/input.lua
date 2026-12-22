@@ -1,6 +1,9 @@
 local s = require("saved")("settings.json")
 local layout, variant = (s.keyboard or "us:"):match("^([%w_-]+):([%w_-]*)$")
 
+-- Three fingers sideways change the workspace
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
 hl.config({
     input = {
         kb_layout      = layout or "us",

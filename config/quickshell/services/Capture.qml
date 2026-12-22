@@ -9,7 +9,7 @@ Singleton {
     id: root
 
     property bool active: false
-    property string action: "photo" // photo, video
+    property string action: "photo" // photo, video, text
     property string mode: "region" // region, window, screen
     readonly property var modes: ["region", "window", "screen"]
     property string focused: ""
@@ -30,6 +30,10 @@ Singleton {
             return stop();
         if (active || photo.running)
             return;
+        if (what === "color") {
+            UiState.close();
+            return colorPause.restart();
+        }
         action = what;
         mode = "region";
         focused = Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name;
@@ -48,10 +52,11 @@ Singleton {
     // relative to the screen, in logical pixels
     function confirm(screen, r, density) {
         active = false;
-        if (action === "photo") {
+        if (action !== "video") {
             const p = [r.x, r.y, r.width, r.height].map(v => Math.round(v * density));
             crop.size = `${p[2]} x ${p[3]}`;
-            crop.command = [Quickshell.shellPath("scripts/screenshot.sh"), frozen(screen.name), ...p.map(String), Settings.saveScreenshots ? "yes" : "no"];
+            crop.reading = action === "text";
+            crop.command = crop.reading ? [Quickshell.shellPath("scripts/read-text.sh"), frozen(screen.name), ...p.map(String)] : [Quickshell.shellPath("scripts/screenshot.sh"), frozen(screen.name), ...p.map(String), Settings.saveScreenshots ? "yes" : "no"];
             crop.running = true;
             return;
         }
@@ -67,6 +72,12 @@ Singleton {
         recorder.signal(2);
     }
 
+    // Lets the panel leave the screen first
+    Timer {
+        id: colorPause
+        interval: 250
+        onTriggered: Quickshell.execDetached([Quickshell.shellPath("scripts/pick-color.sh"), I18n.t("color"), I18n.t("color copied"), I18n.t("use as accent")])
+    }
     Timer {
         id: pending
         onTriggered: {
@@ -91,8 +102,13 @@ Singleton {
     Process {
         id: crop
         property string size
+        property bool reading
         stdout: StdioCollector { id: savedTo }
         onExited: code => {
+            if (reading) {
+                const t = savedTo.text.trim();
+                return UiState.notify(I18n.t("text"), t ? I18n.t("text copied") + ": " + (t.length > 60 ? t.slice(0, 60) + "…" : t) : I18n.t("no text there"));
+            }
             if (code !== 0)
                 return UiState.notify(I18n.t("screenshot"), I18n.t("the screenshot failed"));
             const place = savedTo.text.trim();

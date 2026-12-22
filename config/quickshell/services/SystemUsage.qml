@@ -22,12 +22,28 @@ Singleton {
     property int battery: 100
     property bool charging: false
     property int batteryMinutes: -1
+    property int warned: 100 // lowest level already warned about since it was last charging
 
     property var lastSample: null
     property double lastNvidia: 0
 
     readonly property var bars: [{ name: "cpu", usage: cpu }, { name: "ram", usage: ram }]
         .concat(gpus.map(g => ({ name: g.name, usage: g.usage })))
+
+    function warnLowBattery() {
+        if (!hasBattery || charging) {
+            if (warned < 100)
+                Notifications.dismissGroup(I18n.t("battery"));
+            warned = 100;
+            return;
+        }
+        const level = [5, 15].find(l => battery <= l);
+        if (level === undefined || level >= warned)
+            return;
+        warned = level;
+        Notifications.dismissGroup(I18n.t("battery"));
+        Quickshell.execDetached(["notify-send", "-u", "critical", "-a", I18n.t("battery"), I18n.t("low battery") + ", " + battery + "%", I18n.t("plug in the charger")]);
+    }
 
     onDetailChanged: if (detail) slow.triggered()
 
@@ -113,6 +129,7 @@ Singleton {
                 }
                 root.gpus = gpus;
                 root.hasBattery = bat;
+                root.warnLowBattery();
             }
         }
     }

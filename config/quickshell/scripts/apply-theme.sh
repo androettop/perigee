@@ -2,10 +2,18 @@
 # apply-theme.sh <accent #rrggbb> <opacity> <gaps> <border> <rounding> <font> <points> <GNOME accent name>
 set -eu
 hex=${1#\#}
+run="$XDG_RUNTIME_DIR/perigee"
+mkdir -p "$run"
+echo $$ > "$run/theme-latest"
 hyprctl eval "hl.config({
   general = { gaps_in = $(($3 / 2)), gaps_out = $3, border_size = $4,
               col = { active_border = \"rgba(${hex}73)\" } },
   decoration = { rounding = $5 } })" >/dev/null
+
+# Dragging a slider starts many of these. The rest goes one at a time, and only for the latest.
+exec 9> "$run/theme-lock"
+flock 9
+[ "$(cat "$run/theme-latest")" = $$ ] || exit 0
 
 # The terminal colors, all from the accent: the background, the text and the grays take its hue, the other
 # hues lean towards it, blue is the accent itself and cyan (the Arch logo) nearly so.
@@ -53,6 +61,19 @@ themes="$HOME/.local/share/themes" icons="$HOME/.local/share/icons"
 name="perigee-$hex-$5"
 mkdir -p "$themes/$name/gtk-3.0"
 # The text is white because Firefox swaps these pairs when it is darker than the background.
+# Adwaita has more specific rules for windows without focus, so each of ours is repeated for them.
+unfocused() {
+  awk 'BEGIN { RS = "}"; ORS = "" }
+    { gsub(/\/\*[^*]*\*\//, "") }
+    !/\{/ { print; next }
+    { i = index($0, "{"); n = split(substr($0, 1, i - 1), s, ","); out = ""
+      for (k = 1; k <= n; k++) {
+        gsub(/^[ \n]+|[ \n]+$/, "", s[k])
+        out = out (k > 1 ? ", " : "") s[k]
+        if (s[k] !~ /:backdrop/) out = out ", " s[k] ":backdrop"
+      }
+      print out " " substr($0, i) "}\n" }'
+}
 cat > "$themes/$name/gtk-3.0/gtk.css" <<CSS
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
 @define-color accent_color #$hex;
@@ -60,9 +81,33 @@ cat > "$themes/$name/gtk-3.0/gtk.css" <<CSS
 @define-color accent_fg_color #ffffff;
 @define-color theme_selected_bg_color #$hex;
 @define-color theme_selected_fg_color #ffffff;
+CSS
+unfocused >> "$themes/$name/gtk-3.0/gtk.css" <<CSS
 selection, *:selected, menuitem:hover, .suggested-action, switch:checked, scale highlight, progressbar progress,
 check:checked, radio:checked, check:indeterminate { background-color: #$hex; background-image: none; border-color: #$hex; color: #0a0b0a; }
 *:link, *:link:hover { color: #$hex; }
+
+/* Menus are windows of their own, so this reaches every app. */
+menu, .csd menu, .csd .menu, .csd .context-menu { font-family: "$6"; background-color: #0a0b0a; background-image: none; border: 1px solid #33342f; border-radius: ${5}px; padding: 4px 0; color: #dcd9cf; box-shadow: none; }
+.csd.popup decoration { border-radius: ${5}px; box-shadow: none; }
+menu menuitem, .menu menuitem { padding: 6px 14px; border-radius: 0; border: none; text-shadow: none; }
+menu menuitem:hover, .menu menuitem:hover { background-color: #22231f; color: #dcd9cf; }
+menu menuitem:disabled, .menu menuitem:disabled { color: #8d8b82; }
+menu menuitem accelerator { color: #8d8b82; }
+menu separator { background-color: #33342f; margin: 4px 0; }
+menu menuitem arrow { color: #aba99f; }
+
+/* Every window, dialogs included */
+window, dialog, .background, headerbar, .titlebar, notebook > stack, notebook > header, .view, .sidebar, toolbar, statusbar, actionbar > revealer > box,
+list, treeview.view header button, frame > border, .dialog-action-area { background-color: #0a0b0a; background-image: none; border-color: #33342f; color: #dcd9cf; box-shadow: none; }
+window, dialog { font-family: "$6"; }
+button, entry, spinbutton, combobox button { background-color: transparent; background-image: none; border-color: #33342f; border-radius: ${5}px; color: #dcd9cf; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+button:hover, treeview.view header button:hover { background-color: #22231f; background-image: none; }
+button:checked, entry:focus { background-color: transparent; border-color: #$hex; box-shadow: none; }
+button.suggested-action, button.suggested-action:hover { background-color: #$hex; border-color: #$hex; color: #0a0b0a; }
+button:disabled, entry:disabled, label:disabled { background-color: transparent; background-image: none; color: #8d8b82; }
+paned > separator, separator { background-color: #33342f; background-image: none; }
+.view:selected, .sidebar row:selected, treeview.view:selected { background-color: #$hex; color: #0a0b0a; }
 
 /* The file manager looks like the interface: its background, lines, font and rounding, and nothing raised. */
 .nemo-window, .nemo-window * { font-family: "$6"; border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
@@ -70,10 +115,10 @@ check:checked, radio:checked, check:indeterminate { background-color: #$hex; bac
 .nemo-window menubar, .nemo-window statusbar, .nemo-window .primary-toolbar, .nemo-window notebook > stack,
 .nemo-window notebook > header { background-color: #0a0b0a; background-image: none; border-color: #33342f; color: #dcd9cf; }
 .nemo-window .sidebar .view { color: #aba99f; }
-.nemo-window button, .nemo-window button:backdrop, .nemo-window entry { background-color: transparent; background-image: none; border-color: transparent; color: #aba99f; }
+.nemo-window button, .nemo-window entry { background-color: transparent; background-image: none; border-color: transparent; color: #aba99f; }
 .nemo-window entry { border-color: #33342f; color: #dcd9cf; }
 .nemo-window button:hover { background-color: #22231f; color: #dcd9cf; }
-.nemo-window button:checked, .nemo-window button:checked:backdrop, .nemo-window entry:focus { background-color: transparent; border-color: #$hex; color: #dcd9cf; }
+.nemo-window button:checked, .nemo-window entry:focus { background-color: transparent; border-color: #$hex; color: #dcd9cf; }
 /* Joined buttons lose the side where they meet: each keeps its whole border. */
 .nemo-window .linked:not(.vertical):not(.x) > button:not(.x):not(.y) { border-width: 1px; border-style: solid; border-radius: ${5}px; }
 .nemo-window button, .nemo-window entry { border-radius: ${5}px; }
@@ -83,6 +128,7 @@ check:checked, radio:checked, check:indeterminate { background-color: #$hex; bac
 CSS
 cp "$themes/$name/gtk-3.0/gtk.css" "$themes/$name/gtk-3.0/gtk-dark.css"
 
+"$(dirname "$0")/apps.sh" "$hex" "$5" "$6"
 "$(dirname "$0")/icons.sh" "$icons/$name" "$hex"
 
 if [ "$(gsettings get org.gnome.desktop.interface gtk-theme)" != "'$name'" ]; then
@@ -90,4 +136,5 @@ if [ "$(gsettings get org.gnome.desktop.interface gtk-theme)" != "'$name'" ]; th
   gsettings set org.gnome.desktop.interface accent-color "$8"
 fi
 gsettings set org.gnome.desktop.interface icon-theme "$name"
-find "$themes" "$icons" -maxdepth 1 -name 'perigee-??????*' ! -name "$name" -exec rm -r {} +
+# Open apps may still be loading the one before
+find "$themes" "$icons" -maxdepth 1 -mmin +1 -name 'perigee-??????*' ! -name "$name" -exec rm -r {} +

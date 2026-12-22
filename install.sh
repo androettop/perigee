@@ -63,14 +63,16 @@ configs() {
   local dir backup="$HOME/.config/perigee-backup/$(date +%F_%H-%M-%S)"
   for dir in "$source"/config/*/; do
     dir=$(basename "$dir")
-    if [ -e "$HOME/.config/$dir" ] && ! diff -rq -x extras "$source/config/$dir" "$HOME/.config/$dir" >/dev/null; then
+    if [ -e "$HOME/.config/$dir" ] && ! diff -rq -x extras -x user.lua -x "user*.conf" "$source/config/$dir" "$HOME/.config/$dir" >/dev/null; then
       mkdir -p "$backup"
       mv "$HOME/.config/$dir" "$backup/"
     fi
     mkdir -p "$HOME/.config/$dir"
     cp -a "$source/config/$dir/." "$HOME/.config/$dir/"
-    # Extras are not part of the release: they stay
-    [ ! -d "$backup/$dir/extras" ] || mv "$backup/$dir/extras" "$HOME/.config/$dir/"
+    # These are not part of the release: they stay
+    for own in "$backup/$dir"/{extras,user.lua,user*.conf}; do
+      [ ! -e "$own" ] || cp -a "$own" "$HOME/.config/$dir/"
+    done
   done
   mkdir -p ~/.local/state/perigee ~/.local/share/wallpapers ~/.cache/perigee/wallpapers
   [ ! -d "$backup" ] || echo "$backup" > "$tmp/backup"
@@ -85,9 +87,20 @@ file_manager() {
   default $view/show-compact-view-icon-toolbar false
   default $terminal/exec "'kitty'"
   default $terminal/exec-arg "''"
-  case $(xdg-mime query default inode/directory) in
-    ''|kitty-open.desktop) xdg-mime default nemo.desktop inode/directory ;;
-  esac
+}
+# Only for what the user has not chosen
+default_apps() {
+  local app=$1 type; shift
+  for type; do
+    grep -qs "^$type=" ~/.config/mimeapps.list || xdg-mime default "$app" "$type"
+  done
+}
+apps() {
+  file_manager
+  default_apps nemo.desktop inode/directory
+  default_apps imv-dir.desktop image/{png,jpeg,gif,webp,bmp,tiff,avif,svg+xml}
+  default_apps mpv.desktop video/{mp4,webm,x-matroska,quicktime,x-msvideo,mpeg}
+  default_apps org.gnome.FileRoller.desktop application/{zip,x-7z-compressed,vnd.rar,x-tar,x-compressed-tar,x-xz-compressed-tar,x-zstd-compressed-tar}
 }
 # Kitty opens fish with oh-my-fish and our theme; the login shell stays as it is.
 fish_setup() {
@@ -134,7 +147,7 @@ fi
 step "Packages" packages
 step "Services" services
 step "Configuration" configs
-step "File manager" file_manager
+step "Applications" apps
 step "Fish" fish_setup
 [ ! -f "$tmp/backup" ] || note "Backup in $(sed "s|^$HOME|~|" "$tmp/backup")"
 

@@ -12,13 +12,16 @@ Singleton {
     property var clips: []
     property var launches: ({})
     property var shortcuts: []
+    property var emojis: []
     readonly property bool inClipboard: UiState.panel === "clipboard"
     readonly property bool inCommands: UiState.panel === "commands"
+    readonly property bool inEmojis: UiState.panel === "emoji"
     readonly property bool inExit: UiState.panel === "exit"
     readonly property var exits: [["lock", "lock", "lock"], ["suspend", "suspend", "pause"], ["exit", "log out", "door"], ["reboot", "reboot", "restart"], ["poweroff", "power off", "power"]]
         .map(s => ({ name: I18n.t(s[1]), icon: s[2], run: () => Session.run(s[0]) }))
     readonly property bool inHelp: UiState.panel === "help"
     readonly property var results: inClipboard ? searchClips(normalized(text))
+        : inEmojis ? searchEmojis(normalized(text))
         : UiState.panel === "open" ? searchApps(normalized(text))
         : inHelp ? shortcuts.filter(a => normalized(a.name + " " + a.detail).includes(normalized(text)))
         : inExit ? exits.filter(s => normalized(s.name).includes(normalized(text)))
@@ -28,10 +31,14 @@ Singleton {
     readonly property var commands: [
         { short: "o", name: "open", detail: I18n.t("open an application"), run: () => UiState.open("open", UiState.monitor) },
         { short: "p", name: "clipboard", alias: "paste", detail: I18n.t("what you copied last"), run: () => UiState.open("clipboard", UiState.monitor) },
+        { short: "w", name: "windows", detail: I18n.t("switch windows"), run: () => UiState.open("windows", UiState.monitor) },
+        { short: "e", name: "emoji", detail: I18n.t("emojis"), run: () => UiState.open("emoji", UiState.monitor) },
         { short: "t", name: "theme", detail: I18n.t("accent, wallpaper and windows"), run: () => UiState.open("theme", UiState.monitor) },
         { short: "n", name: "notifications", detail: I18n.t("notifications and controls"), run: () => UiState.open("notifications", UiState.monitor) },
         { short: "s", name: "screenshot", detail: I18n.t("take a screenshot"), run: () => Capture.start("photo") },
         { short: "r", name: "record", detail: I18n.t("record the screen"), run: () => Capture.start("video") },
+        { short: "ocr", name: "ocr", detail: I18n.t("copy text from the screen"), run: () => Capture.start("text") },
+        { short: "c", name: "color", detail: I18n.t("pick a color from the screen"), run: () => Capture.start("color") },
         { short: "set", name: "settings", detail: I18n.t("settings"), run: () => UiState.openSettings() },
         { short: "h", name: "help", detail: I18n.t("keyboard shortcuts"), run: () => UiState.open("help", UiState.monitor) },
         { short: "l", name: "lock", detail: I18n.t("lock"), run: () => Session.run("lock") },
@@ -51,6 +58,8 @@ Singleton {
             root.index = 0;
             if (root.inClipboard)
                 history.running = true;
+            if (root.inEmojis && !root.emojis.length)
+                root.emojis = emojiFile.text().split("\n").filter(l => l.includes("\t")).map(root.parseEmoji);
             if (root.inHelp)
                 keys.running = true;
         }
@@ -68,7 +77,9 @@ Singleton {
         return normalized(extra).includes(q) ? 1 : 0;
     }
     function searchApps(q) {
-        const r = [];
+        const r = [], result = calculate(q);
+        if (result !== "")
+            r.push({ name: result, detail: I18n.t("copy"), copy: result, points: 6, usage: 0 });
         for (const a of DesktopEntries.applications.values) {
             if (a.noDisplay)
                 continue;
@@ -81,6 +92,35 @@ Singleton {
                 if (!["o", "q"].includes(c.short) && [c.name, c.alias ?? ""].some(n => n.startsWith(q)))
                     r.push(Object.assign({ points: c.name === q ? 5 : 2.5, usage: 0 }, c));
         return r.sort((a, b) => b.points - a.points || b.usage - a.usage || a.name.localeCompare(b.name));
+    }
+    // Only digits and operators get to run, so nothing else can.
+    function calculate(q) {
+        const s = q.replace(/,/g, ".").replace(/\^/g, "**").replace(/\s+/g, "");
+        if (!/^[\d.+\-*\/%()]+$/.test(s) || !/\d.*[+\-*\/%]/.test(s) || /(^|\D)0\d/.test(s))
+            return "";
+        try {
+            const v = Function("return " + s)();
+            return Number.isFinite(v) ? String(Number(v.toPrecision(12))) : "";
+        } catch (e) {
+            return ""; // still being typed
+        }
+    }
+    function parseEmoji(line, order) {
+        const [emoji, en, es, search] = line.split("\t");
+        return { emoji, copy: emoji, name: I18n.code === "es" ? es : en, detail: "", search, order };
+    }
+    function searchEmojis(q) {
+        if (!q)
+            return [...emojis].sort((a, b) => (launches[b.emoji] ?? 0) - (launches[a.emoji] ?? 0) || a.order - b.order);
+        const words = q.split(/\s+/);
+        return emojis.filter(e => words.every(w => e.search.includes(w)))
+            .sort((a, b) => normalized(b.name).startsWith(q) - normalized(a.name).startsWith(q) || a.order - b.order);
+    }
+    function countLaunch(id) {
+        const u = Object.assign({}, launches);
+        u[id] = (u[id] ?? 0) + 1;
+        launches = u;
+        store.setText(JSON.stringify(u) + "\n");
     }
     function namesOf(c) {
         return [c.short, c.name, c.alias ?? c.name];
@@ -111,7 +151,7 @@ Singleton {
     }
     // A space after a command that has its own screen opens it.
     function openOnSpace() {
-        const c = commands.find(c => ["o", "p", "t", "n", "h", "x"].includes(c.short) && namesOf(c).includes(normalized(text)));
+        const c = commands.find(c => ["o", "p", "w", "e", "t", "n", "h", "x"].includes(c.short) && namesOf(c).includes(normalized(text)));
         if (inCommands && c)
             c.run();
     }
@@ -120,7 +160,7 @@ Singleton {
         const parts = b.description.split(" | ");
         if (parts.length > 1)
             return { name: I18n.t(parts[1]), detail: parts[0].split("+").map(p => /^[a-z]/.test(p) ? I18n.t(p) : p).join("+") };
-        const pretty = { return: "Enter", slash: "/", space: I18n.t("Space") };
+        const pretty = { return: "Enter", slash: "/", period: ".", escape: "Esc", space: I18n.t("Space") };
         const mods = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Shift"]].filter(m => b.modmask & m[0]).map(m => m[1]);
         return { name: I18n.t(b.description), detail: [...mods, pretty[b.key.toLowerCase()] ?? b.key].join("+") };
     }
@@ -137,15 +177,16 @@ Singleton {
         if (r.run)
             return r.run();
         UiState.close();
-        if (r.id) {
+        if (r.copy) {
+            Quickshell.execDetached(["wl-copy", "--", r.copy]);
+            if (r.emoji)
+                countLaunch(r.copy);
+        } else if (r.id) {
             Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "_", r.id]);
         } else if (r.argv) {
             Quickshell.execDetached(r.argv);
         } else {
-            const u = Object.assign({}, launches);
-            u[r.app.id] = (u[r.app.id] ?? 0) + 1;
-            launches = u;
-            store.setText(JSON.stringify(u) + "\n");
+            countLaunch(r.app.id);
             Quickshell.execDetached({
                 command: (r.app.runInTerminal ? ["kitty", "-e"] : []).concat(r.app.command),
                 workingDirectory: r.app.workingDirectory || Quickshell.env("HOME")
@@ -167,6 +208,12 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: root.clips = text.split("\n").filter(l => l.includes("\t")).map(root.parseClip)
         }
+    }
+    FileView {
+        id: emojiFile
+        path: Quickshell.shellPath("data/emojis.txt")
+        preload: false
+        blockLoading: true
     }
     Process {
         id: keys

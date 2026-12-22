@@ -62,7 +62,7 @@ Singleton {
     }
     function paint(color) {
         accentMode = "custom";
-        customAccent = color;
+        customAccent = accent = color;
     }
     function chooseAccent(a) {
         accentMode = a.mode ?? "preset";

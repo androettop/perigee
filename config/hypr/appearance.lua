@@ -47,4 +47,5 @@ hl.workspace_rule({ workspace = "special:scratch", gaps_out = 30 })
 -- The frozen screen of a capture must appear at once
 hl.layer_rule({ name = "capture", match = { namespace = "^perigee-(capture|frame)$" }, no_anim = true })
 -- The settings window floats in the middle
+hl.window_rule({ name = "file properties", match = { class = "^nemo$", title = ".* Properties|Propiedades.*|.* Propiedades" }, float = true, center = true, size = "600 640" })
 hl.window_rule({ name = "settings", match = { class = "^org\\.quickshell$" }, float = true, center = true, size = "880 620" })

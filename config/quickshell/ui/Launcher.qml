@@ -72,6 +72,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     clipId: entry.modelData.image ? entry.modelData.id : ""
                 }
+                Label { visible: Search.inEmojis; height: parent.height; width: 24; text: entry.modelData.emoji ?? "" }
                 Icon { visible: Search.inExit; anchors.verticalCenter: parent.verticalCenter; name: entry.modelData.icon ?? "" }
                 Label {
                     visible: Search.inCommands
@@ -82,12 +83,12 @@ PanelWindow {
                 }
                 Label {
                     height: parent.height
-                    width: root.alignRight ? parent.width - x - detail.width - 12 : Search.inCommands ? 120 : 158
+                    width: root.alignRight ? parent.width - x - detail.width - 12 : Search.inCommands ? 120 : Search.inEmojis ? parent.width - x : 158
                     textFormat: Text.StyledText
                     text: root.highlight(entry.modelData.name, Search.inCommands)
                 }
                 Label {
-                    visible: !root.alignRight
+                    visible: !root.alignRight && !Search.inEmojis
                     height: parent.height
                     width: parent.width - x
                     text: entry.modelData.detail ?? ""
@@ -129,6 +130,7 @@ PanelWindow {
         keys: root.isClipboard ? [["enter", "copy"], ["del", "delete"], ["esc", "close"]]
             : Search.inHelp ? [["esc", "close"]]
             : Search.inExit ? [["enter", "choose"], ["esc", "close"]]
+            : Search.inEmojis || Search.current?.copy ? [["enter", "copy"], ["esc", "close"]]
             : [["tab", "complete"], ["enter", "open"], ["esc", "close"]]
     }
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.focusLine }
