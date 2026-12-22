@@ -16,7 +16,7 @@ curl -fsSL https://github.com/androettop/perigee/releases/latest/download/instal
 
 It updates the system and installs the latest release: the packages in `packages.txt` and the configs for Hyprland, Quickshell and kitty, which opens fish with oh-my-fish and a theme of its own. The file manager is Nemo, drawn in the same style. Existing configs are moved to `~/.config/perigee-backup/`. It also offers a login screen (greetd). Run it again to update.
 
-Options: `--yes` asks nothing, `--login-screen` installs the login screen without asking.
+Options: `--yes` asks nothing, `--login-screen` installs the login screen without asking, `--browser=firefox` (or `chromium`, or `none`) picks the browser. Without a browser, it offers one.
 
 ### With an AI agent
 
@@ -47,11 +47,19 @@ The weather comes from [Open-Meteo](https://open-meteo.com), and only once you s
 
 Scrolling on the bar changes the brightness on the left half and the volume on the right; over the workspaces, it switches between them.
 
-The launcher also does sums: type `12*4` and Enter copies the result. On a touchpad, three fingers sideways change the workspace.
+The launcher also does sums: type `12*4` and Enter copies the result.
+
+In a screenshot, `d` turns on drawing: arrows, boxes, freehand, text and solid covers for what should not be seen, before it is copied.
+
+The night light can turn on by itself, at set times or from sunset to sunrise in your city (Super+I).
+
+Apps keep their passwords in an encrypted keyring that opens when you log in. With automatic login it asks for the password the first time.
+
+On a touchpad, three fingers sideways change the workspace.
 
 Your own Hyprland binds and rules go in `~/.config/hypr/user.lua`, and kitty options in `~/.config/kitty/user.conf`. Both load last, and updates keep them.
 
-Firefox, btop, mpv and the GTK and Qt 6 apps follow the accent, the font and the rounding. Most pick up changes the next time they open, and Firefox needs to have been opened once before you log in. If you already have your own `userChrome.css`, `mpv.conf`, `qt6ct.conf` or `gtk-4.0/gtk.css`, it stays as it is.
+Firefox, btop, mpv and the GTK, Qt 6 and KDE apps follow the accent, the font and the rounding. Most pick up changes the next time they open, and a Firefox you install later needs to have been opened once before you log in. If you already have your own `userChrome.css`, `mpv.conf`, `qt6ct.conf` or `gtk-4.0/gtk.css`, it stays as it is.
 
 Extras add optional features: clone one into `~/.config/quickshell/extras/<name>/` and log in again.
 

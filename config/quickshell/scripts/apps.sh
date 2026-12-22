@@ -237,6 +237,25 @@ stylesheets=$dir/perigee.qss
 CONF
 }
 
+# KDE apps ignore the Qt palette and pick a light scheme by themselves, unless the settings they share name another.
+# This copy of those settings is only read in our session (hypr/appearance.lua), and the user's own go first.
+kde() {
+  local dir="$HOME/.local/state/perigee/xdg" schemes="$HOME/.local/share/color-schemes" group back alternate text soft accent
+  mkdir -p "$dir" "$schemes"
+  {
+    printf '[General]\nColorScheme=Perigee\nName=Perigee\n'
+    for group in Button Complementary Header Tooltip View Window Selection; do
+      back=$base alternate=$base text=$ink soft=$faint accent="#$hex"
+      if [ $group = Selection ]; then back="#$hex" alternate="#$hex" text=$base soft=$base accent=$base; fi
+      printf '\n[Colors:%s]\n' $group
+      printf '%s=%s\n' BackgroundNormal "$back" BackgroundAlternate "$alternate" DecorationFocus "#$hex" DecorationHover "#$hex" \
+        ForegroundNormal "$text" ForegroundInactive "$soft" ForegroundActive "$accent" ForegroundLink "$accent" ForegroundVisited "$accent" \
+        ForegroundNegative '#ee3a1f' ForegroundNeutral '#f2b200' ForegroundPositive '#00bfa5'
+    done
+  } > "$schemes/Perigee.colors"
+  { cat "$schemes/Perigee.colors"; printf '\n[UiSettings]\nColorScheme=Perigee\n'; } > "$dir/kdeglobals"
+}
+
 # Hyprland's own windows, such as the one to share the screen: hypr/hyprtoolkit.conf includes this
 hyprtoolkit() {
   cat > "$HOME/.local/state/perigee/hyprtoolkit.conf" <<CONF
@@ -258,6 +277,7 @@ CONF
 libadwaita
 firefox
 qt
+kde
 hyprtoolkit
 btop
 mpv

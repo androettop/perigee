@@ -14,6 +14,7 @@ Singleton {
     readonly property var modes: ["region", "window", "screen"]
     property string focused: ""
     property var windows: []
+    property var editing: null // { screen, area, density } while drawing on a screenshot
     property int number: 0
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/perigee"
 
@@ -44,19 +45,25 @@ Singleton {
     }
     function cancel() {
         active = false;
+        editing = null;
     }
     function nextMode(n) {
         mode = modes[(modes.indexOf(mode) + n + 3) % 3];
     }
 
     // relative to the screen, in logical pixels
-    function confirm(screen, r, density) {
+    function confirm(screen, r, density, drawing) {
+        if (action === "photo" && Settings.editScreenshots && !editing) {
+            editing = { screen: screen.name, area: r, density };
+            return;
+        }
         active = false;
+        editing = null;
         if (action !== "video") {
             const p = [r.x, r.y, r.width, r.height].map(v => Math.round(v * density));
             crop.size = `${p[2]} x ${p[3]}`;
             crop.reading = action === "text";
-            crop.command = crop.reading ? [Quickshell.shellPath("scripts/read-text.sh"), frozen(screen.name), ...p.map(String)] : [Quickshell.shellPath("scripts/screenshot.sh"), frozen(screen.name), ...p.map(String), Settings.saveScreenshots ? "yes" : "no"];
+            crop.command = crop.reading ? [Quickshell.shellPath("scripts/read-text.sh"), frozen(screen.name), ...p.map(String)] : [Quickshell.shellPath("scripts/screenshot.sh"), frozen(screen.name), ...p.map(String), Settings.saveScreenshots ? "yes" : "no", ...(drawing ? [drawing] : [])];
             crop.running = true;
             return;
         }

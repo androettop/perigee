@@ -9,6 +9,7 @@ qt6ct
 gtk3
 gsettings-desktop-schemas
 polkit
+gnome-keyring
 pipewire
 pipewire-pulse
 wireplumber
@@ -34,6 +35,11 @@ xdg-utils
 kitty
 nemo
 gvfs
+gvfs-mtp
+gvfs-gphoto2
+gvfs-afc
+gvfs-smb
+ffmpegthumbnailer
 file-roller
 nemo-fileroller
 btop
@@ -45,6 +51,8 @@ tesseract-data-eng
 tesseract-data-spa
 fish
 git
+noto-fonts
+noto-fonts-cjk
 noto-fonts-emoji
 ttf-jetbrains-mono-nerd
 otf-geist-mono-nerd

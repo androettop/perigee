@@ -11,6 +11,7 @@ SettingsPage {
             onChosen: v => Settings.saveScreenshots = v
         }
     }
+    ToggleRow { name: I18n.t("draw on it first"); on: Settings.editScreenshots; onToggled: Settings.editScreenshots = !Settings.editScreenshots }
     SettingRow {
         name: I18n.t("video audio")
         Choices {

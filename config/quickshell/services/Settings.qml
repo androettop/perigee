@@ -27,11 +27,15 @@ Singleton {
     property int screenOffMinutes: 15
     property int suspendMinutes: 0
     property int warmth: 4200
+    property string nightSchedule: "no" // no, hours, sun
+    property int nightFrom: 1260 // minutes of the day
+    property int nightTo: 420
     property int brightness: 100 // software brightness only
     property bool mixerOpen: true
 
     property string recordAudio: "no" // no, system, microphone
     property bool saveScreenshots: false
+    property bool editScreenshots: false
 
     // Applied by Hyprland
     property string keyboard: "us:"
@@ -42,7 +46,7 @@ Singleton {
     property var monitors: ({}) // name -> "mode|position|scale"
 
     readonly property var keys: ["language", "showTray", "showUsage", "showClaude", "showBattery", "showDate", "showWeather", "city", "workspaces", "clocks",
-        "doNotDisturb", "toastSeconds", "lockMinutes", "screenOffMinutes", "suspendMinutes", "warmth", "brightness", "mixerOpen", "recordAudio", "saveScreenshots"].concat(hyprlandKeys)
+        "doNotDisturb", "toastSeconds", "lockMinutes", "screenOffMinutes", "suspendMinutes", "warmth", "nightSchedule", "nightFrom", "nightTo", "brightness", "mixerOpen", "recordAudio", "saveScreenshots", "editScreenshots"].concat(hyprlandKeys)
     readonly property var hyprlandKeys: ["keyboard", "sensitivity", "naturalScroll", "focusFollowsMouse", "animations", "monitors"]
     property bool loaded: false
     signal saved

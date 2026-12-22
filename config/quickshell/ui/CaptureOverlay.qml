@@ -9,8 +9,11 @@ PanelWindow {
     readonly property bool withPrompt: Capture.focused === screen?.name
     readonly property bool video: Capture.action === "video"
     readonly property bool photo: Capture.action === "photo"
+    readonly property bool editing: Capture.editing?.screen === screen?.name
     property var from: null
     readonly property rect chosen: {
+        if (Capture.editing)
+            return Qt.rect(0, 0, 0, 0);
         const p = Qt.point(area.mouseX, area.mouseY);
         if (Capture.mode === "region") {
             if (!from)
@@ -36,7 +39,7 @@ PanelWindow {
     color: "black"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "perigee-capture"
-    WlrLayershell.keyboardFocus: visible && withPrompt ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: visible && (Capture.editing ? editing : withPrompt) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     onVisibleChanged: from = null
 
     // "chosen" is a live reference that changes when the drag ends.
@@ -81,9 +84,10 @@ PanelWindow {
 
     MouseArea {
         id: area
+        visible: !Capture.editing
         anchors.fill: parent
         hoverEnabled: true
-        focus: true
+        focus: !Capture.editing
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Capture.mode === "region" ? Qt.CrossCursor : Qt.PointingHandCursor
         onPressed: e => {
@@ -113,7 +117,15 @@ PanelWindow {
                 root.nextAudio();
             else if (e.key === Qt.Key_G && root.photo)
                 Settings.saveScreenshots = !Settings.saveScreenshots;
+            else if (e.key === Qt.Key_D && root.photo)
+                Settings.editScreenshots = !Settings.editScreenshots;
         }
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.visible && root.editing
+        focus: active
+        sourceComponent: CaptureEditor { screen: root.screen }
     }
     function nextAudio() {
         const l = ["no", "system", "microphone"];
@@ -121,7 +133,7 @@ PanelWindow {
     }
 
     Rectangle {
-        visible: root.withPrompt && !root.from
+        visible: root.withPrompt && !root.from && !Capture.editing
         width: parent.width
         height: Theme.barHeight
         color: Theme.base
@@ -155,6 +167,13 @@ PanelWindow {
         Row {
             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
             spacing: 22
+            MouseArea {
+                visible: root.photo
+                width: draw.width; height: draw.height
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Settings.editScreenshots = !Settings.editScreenshots
+                KeyHints { id: draw; keys: [["d", Settings.editScreenshots ? "draw first" : "as it is"]] }
+            }
             MouseArea {
                 visible: root.video || root.photo
                 width: option.width; height: option.height

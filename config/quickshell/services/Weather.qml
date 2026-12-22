@@ -7,7 +7,8 @@ import Quickshell
 Singleton {
     id: root
 
-    readonly property bool active: Settings.showWeather && Settings.city.trim() !== ""
+    readonly property bool shown: Settings.showWeather && Settings.city.trim() !== ""
+    readonly property bool active: Settings.city.trim() !== "" && (Settings.showWeather || Settings.nightSchedule === "sun")
     property var place: null // { request, name, region, lat, lon }
     property var data: null
     property bool notFound: false
@@ -80,6 +81,7 @@ Singleton {
                 uv: Math.round(d.uv_index_max[0]),
                 sunrise: d.sunrise[0].slice(11),
                 sunset: d.sunset[0].slice(11),
+                offset: r.utc_offset_seconds / 60,
                 days: d.time.map((t, i) => ({
                     day: new Date(t + "T00:00:00Z").getUTCDay(),
                     code: d.weather_code[i],

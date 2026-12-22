@@ -29,4 +29,5 @@ vt = 1
 user = "greeter"
 command = "env HOME=$state XDG_CACHE_HOME=/tmp/perigee-greeter start-hyprland -- --config $share/hypr/greeter.lua"
 T
+"$(dirname "$(realpath "$0")")/keyring.sh"
 systemctl enable greetd

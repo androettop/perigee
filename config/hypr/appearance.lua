@@ -1,4 +1,8 @@
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct") -- Qt apps take the colors from there
+local ours, dirs = os.getenv("HOME") .. "/.local/state/perigee/xdg", os.getenv("XDG_CONFIG_DIRS") or "/etc/xdg"
+if not dirs:find(ours, 1, true) then
+    hl.env("XDG_CONFIG_DIRS", ours .. ":" .. dirs) -- and KDE apps, from there
+end
 
 local theme = require("theme")
 local settings = require("saved")("settings.json")

@@ -280,7 +280,23 @@ Singleton {
         "click a window": "clic en una ventana",
         "click a screen": "clic en una pantalla",
         "local time": "hora local",
+        "draw first": "dibujar antes",
+        "as it is": "tal cual",
+        "draw on it first": "dibujar antes",
+        "arrow": "flecha",
+        "box": "recuadro",
+        "pen": "lápiz",
+        "cover": "tapar",
+        "done": "listo",
+        "turn it on": "encenderla",
+        "by hand": "a mano",
+        "at set times": "por horario",
+        "at sunset": "al atardecer",
+        "from": "desde",
+        "until": "hasta",
+        "sunset and sunrise in": "atardecer y amanecer en",
+        "without a city it uses these times: set yours in the clock page": "sin ciudad usa estas horas: ponela en la página del reloj",
         // Same in both
-        "link": "link", "color": "color", "terminal": "terminal", "esc": "esc", "enter": "enter", "tab": "tab", "a": "a", "g": "g", "Argentina": "Argentina", "Colombia": "Colombia", "Chile": "Chile", "Uruguay": "Uruguay", "UTC": "UTC", "magenta": "magenta", "multicolor": "multicolor", "wifi": "wifi", "bluetooth": "bluetooth", "cpu": "cpu", "ram": "ram", "swap": "swap", "bat": "bat", "claude code": "claude code", "eclipse": "eclipse"
+        "link": "link", "color": "color", "terminal": "terminal", "esc": "esc", "enter": "enter", "tab": "tab", "a": "a", "d": "d", "g": "g", "ctrl+z": "ctrl+z", "Argentina": "Argentina", "Colombia": "Colombia", "Chile": "Chile", "Uruguay": "Uruguay", "UTC": "UTC", "magenta": "magenta", "multicolor": "multicolor", "wifi": "wifi", "bluetooth": "bluetooth", "cpu": "cpu", "ram": "ram", "swap": "swap", "bat": "bat", "claude code": "claude code", "eclipse": "eclipse"
     })
 }

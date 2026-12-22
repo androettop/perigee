@@ -86,7 +86,7 @@ PanelWindow {
                 sourceComponent: modelData.bar
             }
         }
-        WeatherBadge { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Weather.active && !!Weather.data && root.panel !== "theme" }
+        WeatherBadge { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Weather.shown && !!Weather.data && root.panel !== "theme" }
         Button {
             Layout.leftMargin: -12
             implicitWidth: 40
