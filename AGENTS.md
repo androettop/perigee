@@ -12,6 +12,7 @@ Hyprland config plus a Quickshell interface, installed on Arch Linux by `install
   - `quickshell/components/`: small reusable pieces (Label, Button, Icon, Slider...).
   - `quickshell/scripts/`: shell helpers the interface calls.
 - `omf/perigee/`: the fish prompt, an oh-my-fish theme. The installer copies it to `~/.config/omf/themes/`. It uses terminal color names, and `scripts/apply-theme.sh` derives the terminal palette from the accent.
+- `config/quickshell/scripts/apply-theme.sh` also writes the GTK theme, with rules for Nemo only, and `icons.sh` draws its icons. Add a file type there.
 - `tools/`: the login screen installer, the wallpaper generator and the shader compiler.
 - `vm/`: scripts for the test VM. Not installed.
 

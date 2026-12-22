@@ -14,7 +14,7 @@ On Arch Linux, as your user:
 curl -fsSL https://github.com/androettop/perigee/releases/latest/download/install.sh | bash
 ```
 
-It updates the system and installs the latest release: the packages in `packages.txt` and the configs for Hyprland, Quickshell and kitty, which opens fish with oh-my-fish and a theme of its own. Existing configs are moved to `~/.config/perigee-backup/`. It also offers a login screen (greetd). Run it again to update.
+It updates the system and installs the latest release: the packages in `packages.txt` and the configs for Hyprland, Quickshell and kitty, which opens fish with oh-my-fish and a theme of its own. The file manager is Nemo, drawn in the same style. Existing configs are moved to `~/.config/perigee-backup/`. It also offers a login screen (greetd). Run it again to update.
 
 Options: `--yes` asks nothing, `--login-screen` installs the login screen without asking.
 
@@ -28,6 +28,7 @@ Options: `--yes` asks nothing, `--login-screen` installs the login screen withou
 | --- | --- |
 | Super | launcher; type `:` for commands |
 | Super+/ | every shortcut |
+| Super+E | files (Nemo) |
 | Super+V | clipboard |
 | Super+N | side panel |
 | Super+T | theme |

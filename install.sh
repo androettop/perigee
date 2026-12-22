@@ -75,6 +75,20 @@ configs() {
   mkdir -p ~/.local/state/perigee ~/.local/share/wallpapers ~/.cache/perigee/wallpapers
   [ ! -d "$backup" ] || echo "$backup" > "$tmp/backup"
 }
+# Nemo without the parts we do not need. Whatever the user already changed stays.
+file_manager() {
+  default() { [ -n "$(dconf read "$1")" ] || dconf write "$1" "$2"; }
+  local state=/org/nemo/window-state view=/org/nemo/preferences terminal=/org/cinnamon/desktop/applications/terminal
+  default $state/start-with-menu-bar false # Alt shows it
+  default $state/start-with-status-bar false
+  default $view/show-edit-icon-toolbar false
+  default $view/show-compact-view-icon-toolbar false
+  default $terminal/exec "'kitty'"
+  default $terminal/exec-arg "''"
+  case $(xdg-mime query default inode/directory) in
+    ''|kitty-open.desktop) xdg-mime default nemo.desktop inode/directory ;;
+  esac
+}
 # Kitty opens fish with oh-my-fish and our theme; the login shell stays as it is.
 fish_setup() {
   if [ ! -d "$HOME/.local/share/omf" ]; then
@@ -120,6 +134,7 @@ fi
 step "Packages" packages
 step "Services" services
 step "Configuration" configs
+step "File manager" file_manager
 step "Fish" fish_setup
 [ ! -f "$tmp/backup" ] || note "Backup in $(sed "s|^$HOME|~|" "$tmp/backup")"
 

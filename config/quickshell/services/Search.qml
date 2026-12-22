@@ -72,7 +72,7 @@ Singleton {
         for (const a of DesktopEntries.applications.values) {
             if (a.noDisplay)
                 continue;
-            const p = q ? score(a.name, [a.genericName, a.comment, ...a.keywords].join(" "), q) : 1;
+            const p = q ? score(a.name, [a.genericName, a.comment, a.id.split(".").pop(), ...a.keywords].join(" "), q) : 1;
             if (p)
                 r.push({ name: a.name, detail: a.genericName || a.comment, app: a, points: p, usage: launches[a.id] ?? 0 });
         }

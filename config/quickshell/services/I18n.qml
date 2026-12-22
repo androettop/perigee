@@ -53,6 +53,7 @@ Singleton {
         "theme": "tema",
         "show the shortcuts": "ver los atajos",
         "browser": "navegador",
+        "files": "archivos",
         "float the window": "flotar la ventana",
         "fullscreen": "pantalla completa",
         "zoom in": "acercar la pantalla",

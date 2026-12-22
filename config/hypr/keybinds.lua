@@ -21,6 +21,7 @@ hl.bind(mod .. " + slash", panel("help"), desc("show the shortcuts"))
 -- Windows
 hl.bind(mod .. " + Return",      run("kitty"), desc("terminal"))
 hl.bind(mod .. " + W",           run([[n=$(xdg-settings get default-web-browser); if [ -n "$n" ]; then exec gtk-launch "$n"; else notify-send -a browser "None installed"; fi]]), desc("browser"))
+hl.bind(mod .. " + E",           run("xdg-open ~"), desc("files"))
 hl.bind(mod .. " + Q",           hl.dsp.window.close(), desc("close the window"))
 hl.bind(mod .. " + ALT + Space", hl.dsp.window.float({ action = "toggle" }), desc("float the window"))
 hl.bind(mod .. " + F",           hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), desc("fullscreen"))

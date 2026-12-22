@@ -31,6 +31,8 @@ jq
 xdg-user-dirs
 xdg-utils
 kitty
+nemo
+gvfs
 fish
 git
 ttf-jetbrains-mono-nerd

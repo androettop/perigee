@@ -48,13 +48,12 @@ mkdir -p "$dir"
 pkill -USR1 -x kitty || true
 
 # Firefox and GTK 3 apps take the accent from a GTK theme: dark Adwaita with our color.
-# The color is part of its name because open apps only reload the theme when the name changes.
-themes="$HOME/.local/share/themes"
-name="perigee-$hex"
-if [ ! -e "$themes/$name" ] || [ "$(gsettings get org.gnome.desktop.interface gtk-theme)" != "'$name'" ]; then
-  mkdir -p "$themes/$name/gtk-3.0"
-  # The text is white because Firefox swaps these pairs when it is darker than the background.
-  cat > "$themes/$name/gtk-3.0/gtk.css" <<CSS
+# The color and the rounding are part of its name because open apps only reload the theme when the name changes.
+themes="$HOME/.local/share/themes" icons="$HOME/.local/share/icons"
+name="perigee-$hex-$5"
+mkdir -p "$themes/$name/gtk-3.0"
+# The text is white because Firefox swaps these pairs when it is darker than the background.
+cat > "$themes/$name/gtk-3.0/gtk.css" <<CSS
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
 @define-color accent_color #$hex;
 @define-color accent_bg_color #$hex;
@@ -64,9 +63,31 @@ if [ ! -e "$themes/$name" ] || [ "$(gsettings get org.gnome.desktop.interface gt
 selection, *:selected, menuitem:hover, .suggested-action, switch:checked, scale highlight, progressbar progress,
 check:checked, radio:checked, check:indeterminate { background-color: #$hex; background-image: none; border-color: #$hex; color: #0a0b0a; }
 *:link, *:link:hover { color: #$hex; }
+
+/* The file manager looks like the interface: its background, lines, font and rounding, and nothing raised. */
+.nemo-window, .nemo-window * { font-family: "$6"; border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+.nemo-window, .nemo-window .view, .nemo-window .sidebar, .nemo-window .sidebar .view, .nemo-window toolbar,
+.nemo-window menubar, .nemo-window statusbar, .nemo-window .primary-toolbar, .nemo-window notebook > stack,
+.nemo-window notebook > header { background-color: #0a0b0a; background-image: none; border-color: #33342f; color: #dcd9cf; }
+.nemo-window .sidebar .view { color: #aba99f; }
+.nemo-window button, .nemo-window button:backdrop, .nemo-window entry { background-color: transparent; background-image: none; border-color: transparent; color: #aba99f; }
+.nemo-window entry { border-color: #33342f; color: #dcd9cf; }
+.nemo-window button:hover { background-color: #22231f; color: #dcd9cf; }
+.nemo-window button:checked, .nemo-window button:checked:backdrop, .nemo-window entry:focus { background-color: transparent; border-color: #$hex; color: #dcd9cf; }
+/* Joined buttons lose the side where they meet: each keeps its whole border. */
+.nemo-window .linked:not(.vertical):not(.x) > button:not(.x):not(.y) { border-width: 1px; border-style: solid; border-radius: ${5}px; }
+.nemo-window button, .nemo-window entry { border-radius: ${5}px; }
+.nemo-window .view:selected, .nemo-window .sidebar .view:selected { background-color: #$hex; color: #0a0b0a; }
+.nemo-window .rubberband { background-color: alpha(#$hex, 0.2); border-color: #$hex; }
+.nemo-window paned > separator { background-color: #33342f; background-image: none; }
 CSS
-  cp "$themes/$name/gtk-3.0/gtk.css" "$themes/$name/gtk-3.0/gtk-dark.css"
+cp "$themes/$name/gtk-3.0/gtk.css" "$themes/$name/gtk-3.0/gtk-dark.css"
+
+"$(dirname "$0")/icons.sh" "$icons/$name" "$hex"
+
+if [ "$(gsettings get org.gnome.desktop.interface gtk-theme)" != "'$name'" ]; then
   gsettings set org.gnome.desktop.interface gtk-theme "$name"
   gsettings set org.gnome.desktop.interface accent-color "$8"
-  find "$themes" -maxdepth 1 -name 'perigee-??????' ! -name "$name" -exec rm -r {} +
 fi
+gsettings set org.gnome.desktop.interface icon-theme "$name"
+find "$themes" "$icons" -maxdepth 1 -name 'perigee-??????*' ! -name "$name" -exec rm -r {} +
