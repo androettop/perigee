@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# apps.sh <accent rrggbb> <rounding> <font>: the look of the apps that have a style file of their own.
+# apps.sh <accent rrggbb> <rounding> <font> <points> <icon theme>: the look of the apps that have a style file of their own.
 # They read it when they open. A file made by the user is never touched.
 set -eu
-hex=$1 radius=${2}px font=$3
+hex=$1 radius=${2}px font=$3 points=$4 icons=$5
 note="Made by Perigee: delete this line to keep your own changes"
 base=#0a0b0a ink=#dcd9cf muted=#aba99f faint=#8d8b82 line=#33342f selection=#22231f
 
@@ -79,6 +79,7 @@ firefox() {
 /* $note */
 :root {
 $(firefox_tokens)
+    --toolbox-background-image: none !important;
     --toolbox-background-color: $base !important; --toolbox-background-color-inactive: $base !important;
     --toolbox-text-color: $ink !important; --toolbox-text-color-inactive: $muted !important;
     --toolbar-background-color: $base !important; --toolbar-text-color: $ink !important;
@@ -167,7 +168,96 @@ script-opts-append="osc-held_element_color=#$hex"
 CONF
 }
 
+# Qt apps, through qt6ct. The style sheet draws what the palette cannot: lines and rounding.
+qt() {
+  local dir="$HOME/.config/qt6ct" on off dim
+  ours "$dir/qt6ct.conf" || return 0
+  # In the order of QPalette: text, button, light, midlight, dark, mid, text, bright text, button text, base, window,
+  # shadow, highlight, its text, link, visited, alternate base, none, tooltip, its text, placeholder, accent
+  dim=$faint
+  on="$ink, $base, $line, $selection, $base, $line, $ink, $ink, $ink, $base, $base, $base, #$hex, $base, #$hex, #$hex, $base, $base, $base, $ink, $dim, #$hex"
+  off="$dim, $base, $line, $selection, $base, $line, $dim, $dim, $dim, $base, $base, $base, $selection, $dim, $dim, $dim, $base, $base, $base, $dim, $dim, $line"
+  printf '[ColorScheme]\nactive_colors=%s\ninactive_colors=%s\ndisabled_colors=%s\n' "$on" "$on" "$off" > "$dir/perigee-colors.conf"
+  local arrow='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="%s" fill="none" stroke="%s"/></svg>'
+  printf "$arrow" "M1 2.5l3 3 3-3" "$muted" > "$dir/perigee-down.svg"
+  printf "$arrow" "M1 5.500l3-3 3 3" "$muted" > "$dir/perigee-up.svg"
+  cat > "$dir/perigee.qss" <<QSS
+QPushButton, QToolButton, QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox { background: $base; border: 1px solid $line; border-radius: $radius; padding: 4px 10px; color: $ink; }
+QToolButton { border-color: transparent; padding: 4px; }
+QPushButton:hover, QToolButton:hover, QComboBox:hover { background: $selection; }
+QPushButton:default, QPushButton:checked, QToolButton:checked, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: #$hex; }
+QPushButton:disabled, QToolButton:disabled, QComboBox:disabled, QLineEdit:disabled { color: $faint; }
+QMenuBar, QToolBar, QStatusBar { background: $base; border: none; }
+QMenuBar::item { padding: 4px 10px; background: transparent; }
+QMenuBar::item:selected { background: $selection; }
+QMenu { background: $base; border: 1px solid $line; border-radius: $radius; padding: 4px 0; }
+QMenu::item { padding: 6px 24px; }
+QMenu::item:selected { background: $selection; color: $ink; }
+QMenu::item:disabled { color: $faint; }
+QMenu::separator { height: 1px; background: $line; margin: 4px 0; }
+QTabWidget::pane { border: none; }
+QGroupBox { border: 1px solid $line; border-radius: $radius; }
+QGroupBox { margin-top: 10px; padding-top: 8px; }
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+QTabBar::tab { background: $base; color: $muted; border: 1px solid transparent; border-radius: $radius; padding: 6px 12px; }
+QTabBar::tab:hover { background: $selection; }
+QTabBar::tab:selected { color: $ink; border-color: #$hex; }
+QHeaderView::section { background: $base; color: $muted; border: none; border-bottom: 1px solid $line; padding: 4px 8px; }
+QToolTip { background: $base; color: $ink; border: 1px solid $line; }
+QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator, QAbstractItemView::indicator { width: 12px; height: 12px; background: $base; border: 1px solid $faint; }
+QRadioButton::indicator { border-radius: 7px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked, QGroupBox::indicator:checked, QAbstractItemView::indicator:checked { background: #$hex; border-color: #$hex; }
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { border-color: $line; }
+QComboBox::drop-down { border: none; width: 20px; }
+QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { background: transparent; border: none; width: 16px; }
+QComboBox::down-arrow, QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url($dir/perigee-down.svg); width: 8px; height: 8px; }
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url($dir/perigee-up.svg); width: 8px; height: 8px; }
+QSplitter::handle { background: $line; }
+QScrollBar { background: $base; border: none; width: 10px; height: 10px; }
+QScrollBar::handle { background: $line; border-radius: $radius; min-height: 30px; min-width: 30px; }
+QScrollBar::handle:hover { background: $faint; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+QSS
+  cat > "$dir/qt6ct.conf" <<CONF
+# $note
+[Appearance]
+color_scheme_path=$dir/perigee-colors.conf
+custom_palette=true
+icon_theme=$icons
+standard_dialogs=xdgdesktopportal
+style=Fusion
+
+[Fonts]
+fixed="$font,$points,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="$font,$points,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+
+[Interface]
+stylesheets=$dir/perigee.qss
+CONF
+}
+
+# Hyprland's own windows, such as the one to share the screen: hypr/hyprtoolkit.conf includes this
+hyprtoolkit() {
+  cat > "$HOME/.local/state/perigee/hyprtoolkit.conf" <<CONF
+background = rgb(${base#?})
+base = rgb(${base#?})
+alternate_base = rgb(${selection#?})
+text = rgb(${ink#?})
+bright_text = rgb(${base#?})
+accent = rgb($hex)
+accent_secondary = rgb($hex)
+font_family = $font
+font_family_monospace = $font
+rounding_large = ${radius%px}
+rounding_small = ${radius%px}
+icon_theme = $icons
+CONF
+}
+
 libadwaita
 firefox
+qt
+hyprtoolkit
 btop
 mpv

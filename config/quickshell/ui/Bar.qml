@@ -20,6 +20,29 @@ PanelWindow {
     // The bar is always visible, so it holds the caffeine idle inhibitor.
     IdleInhibitor { window: root; enabled: Connectivity.caffeine }
 
+    // The wheel changes the brightness on the left half and the volume on the right one.
+    MouseArea {
+        property real pending: 0 // touchpads send many small steps
+        property bool wasLeft
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: e => {
+            const left = e.x < width / 2;
+            if (left !== wasLeft)
+                pending = 0;
+            wasLeft = left;
+            pending += e.angleDelta.y / 24; // 5% per notch
+            const step = Math.trunc(pending);
+            pending -= step;
+            if (!step)
+                return;
+            if (left)
+                Brightness.move(step);
+            else
+                Audio.move(Audio.output, step);
+        }
+    }
+
     Loader {
         anchors { left: parent.left; leftMargin: 14; right: clocks.left; rightMargin: 22 }
         height: parent.height

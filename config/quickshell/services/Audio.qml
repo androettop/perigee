@@ -35,6 +35,12 @@ Singleton {
         if (v > 0)
             n.audio.volume = v / 100;
     }
+    function move(n, step) {
+        if (!n?.audio || (n.audio.muted && step < 0))
+            return;
+        const v = Math.round(n.audio.volume * 100);
+        set(n, Math.max(0, Math.min(Math.max(100, v), v + step)));
+    }
     function toggleMute(n) {
         if (n?.audio)
             n.audio.muted = !n.audio.muted;

@@ -25,6 +25,7 @@ Row {
                 else
                     modelData.activate();
             }
+            takesWheel: true
             onWheel: d => modelData.scroll(d, false)
 
             AppIcon { anchors.centerIn: parent; app: item.modelData.id + " " + item.modelData.title; image: item.modelData.icon; original: true; colored: true }

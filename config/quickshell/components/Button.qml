@@ -6,7 +6,7 @@ Rectangle {
     property bool active: false
     property alias hovered: area.containsMouse
     property alias buttons: area.acceptedButtons
-    property bool passWheel: false
+    property bool takesWheel: false // otherwise it goes to whatever is behind
     signal clicked(var event)
     signal wheel(real delta)
 
@@ -19,7 +19,7 @@ Rectangle {
         onClicked: e => root.clicked(e)
         onWheel: e => {
             root.wheel(e.angleDelta.y);
-            e.accepted = !root.passWheel;
+            e.accepted = root.takesWheel;
         }
     }
 }

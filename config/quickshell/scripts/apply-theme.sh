@@ -128,7 +128,7 @@ paned > separator, separator { background-color: #33342f; background-image: none
 CSS
 cp "$themes/$name/gtk-3.0/gtk.css" "$themes/$name/gtk-3.0/gtk-dark.css"
 
-"$(dirname "$0")/apps.sh" "$hex" "$5" "$6"
+"$(dirname "$0")/apps.sh" "$hex" "$5" "$6" "$7" "$name"
 "$(dirname "$0")/icons.sh" "$icons/$name" "$hex"
 
 if [ "$(gsettings get org.gnome.desktop.interface gtk-theme)" != "'$name'" ]; then

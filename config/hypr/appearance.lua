@@ -1,3 +1,5 @@
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct") -- Qt apps take the colors from there
+
 local theme = require("theme")
 local settings = require("saved")("settings.json")
 

@@ -119,7 +119,6 @@ Rectangle {
                     active: root.searchable && query.text !== "" && index === entries.currentIndex
                     width: ListView.view.width
                     height: 30
-                    passWheel: true
                     onClicked: root.choose(modelData)
                     Label { x: 11; width: parent.width - 46; height: 30; text: option.modelData.name; color: option.modelData.value === root.value ? Theme.ink : Theme.muted }
                     Rectangle {

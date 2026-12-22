@@ -5,6 +5,7 @@ quickshell
 qt6-wayland
 qt6-svg
 qt6-imageformats
+qt6ct
 gtk3
 gsettings-desktop-schemas
 polkit
