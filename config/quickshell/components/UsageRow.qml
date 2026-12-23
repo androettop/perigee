@@ -7,7 +7,6 @@ Item {
     property real usage
     property string note
     property bool alert: usage > 85
-    property color alertColor: Theme.highlight
     height: 26
     Label { width: 64; height: 26; text: root.name; color: Theme.muted }
     Rectangle {
@@ -18,7 +17,7 @@ Item {
         Rectangle {
             width: 80 * Math.min(100, root.usage) / 100
             height: 4
-            color: root.alert ? root.alertColor : Theme.ink
+            color: root.alert ? Theme.highlight : Theme.ink
         }
     }
     Label { x: 160; width: 44; height: 26; horizontalAlignment: Text.AlignRight; text: Math.round(root.usage) + "%" }

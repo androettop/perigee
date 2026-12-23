@@ -5,6 +5,7 @@ import qs.services
 HoverDetail {
     id: root
     implicitWidth: summary.width + 16
+    detailWidth: 416
     onClicked: {
         close();
         Claude.open();
@@ -14,33 +15,70 @@ HoverDetail {
     Row {
         id: summary
         anchors.centerIn: parent
-        spacing: 7
-        ClaudeMascot { anchors.verticalCenter: parent.verticalCenter }
-        Label { visible: Claude.loggedOut; height: Theme.barHeight; text: I18n.t("log in"); color: Claude.color }
-        Column {
-            visible: Claude.limits.length > 0
+        spacing: 8
+        ClaudeMascot {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-            Repeater {
-                model: Claude.limits
-                Rectangle {
-                    id: track
-                    required property var modelData
-                    width: 40
-                    height: 4
-                    color: Theme.track
-                    Rectangle {
-                        width: Math.max(2, Math.round(40 * Math.min(100, track.modelData.usage) / 100))
-                        height: 4
-                        color: track.modelData.usage > 85 ? Claude.color : Theme.ink
-                    }
-                }
+            Rectangle {
+                visible: Claude.waiting.length > 0
+                x: -8; y: -8; width: 14; height: 14; radius: 7
+                color: Theme.highlight
+                Label { anchors.centerIn: parent; text: Math.min(9, Claude.waiting.length); color: Theme.base; font { pixelSize: 10; bold: true } }
+            }
+        }
+        Label { visible: Claude.loggedOut; height: Theme.barHeight; text: I18n.t("log in"); color: Claude.color }
+        Repeater {
+            model: Claude.limits
+            Row {
+                required property var modelData
+                required property int index
+                spacing: 8
+                Rectangle { visible: parent.index > 0; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 12; color: Theme.line }
+                Label { height: Theme.barHeight; text: parent.modelData.usage + "%"; color: Claude.levelColor(parent.modelData.usage) }
             }
         }
     }
 
     detail: Column {
         id: rows
+        Item {
+            width: parent.width
+            height: 52
+            ClaudeMascot { x: 2; y: 12; dot: 2 }
+            Label { x: 54; y: 2; height: 24; text: "Claude Code"; font.bold: true }
+            Label {
+                x: 54; y: 25; width: parent.width - x; height: 24
+                text: [Claude.plan && "Plan " + Claude.plan, Claude.lastUpdate && I18n.t("updated") + " " + Claude.ago(Claude.lastUpdate)].filter(s => s).join(" · ")
+                color: Theme.muted
+            }
+        }
+        Label {
+            visible: Claude.waiting.length > 0
+            height: 32
+            text: Claude.waiting.length === 1 ? I18n.t("1 session is waiting for you") : I18n.t("%1 sessions are waiting for you").replace("%1", Claude.waiting.length)
+            color: Theme.highlight
+            font.bold: true
+        }
+        Repeater {
+            model: Claude.waiting.slice(0, 4)
+            Item {
+                id: session
+                required property var modelData
+                width: rows.width
+                height: 64
+                Button {
+                    width: parent.width
+                    height: 58
+                    color: hovered ? Theme.line : Theme.selection
+                    onClicked: {
+                        root.close();
+                        Claude.focus(session.modelData);
+                    }
+                    Label { id: age; anchors { right: parent.right; rightMargin: 12 } y: 6; height: 23; text: Claude.ago(session.modelData.since); color: Theme.muted }
+                    Label { x: 12; y: 6; width: age.x - x - 12; height: 23; text: session.modelData.name; color: Theme.muted }
+                    Label { x: 12; y: 29; height: 23; text: I18n.t(session.modelData.reason === "permission prompt" ? "Needs your permission" : "Needs your answer") }
+                }
+            }
+        }
         Label {
             visible: Claude.limits.length === 0
             width: parent.width
@@ -52,13 +90,23 @@ HoverDetail {
         }
         Repeater {
             model: Claude.limits
-            UsageRow {
+            Item {
+                id: limit
                 required property var modelData
+                readonly property color level: Claude.levelColor(modelData.usage)
                 width: rows.width
-                name: I18n.t(modelData.name)
-                usage: modelData.usage
-                alertColor: Claude.color
-                note: Claude.timeLeft(modelData.resets)
+                height: 92
+                Divider { y: 5 }
+                Label { y: 14; height: 24; text: I18n.t(limit.modelData.name); font.bold: true }
+                Rectangle {
+                    y: 48
+                    width: parent.width - 96
+                    height: 6
+                    color: Theme.track
+                    Rectangle { width: parent.width * Math.min(100, limit.modelData.usage) / 100; height: 6; color: limit.level }
+                }
+                Label { anchors.right: parent.right; y: 39; height: 24; text: limit.modelData.usage + "% " + I18n.t("used"); color: limit.level }
+                Label { y: 63; height: 24; text: Claude.resetText(limit.modelData.resets); color: Theme.muted }
             }
         }
     }
