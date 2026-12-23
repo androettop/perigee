@@ -67,7 +67,9 @@ firefox_tokens() {
 CSS
 }
 firefox() {
-  local root ini profile
+  local root ini profile points size name
+  points=$(gsettings get org.gnome.desktop.interface font-name | sed -nE "s/^'(.* )?([0-9.]+)( @.*)?'$/\2/p")
+  size=$(awk -v p="${points:-11}" 'BEGIN { printf "%.2fpx", p * 4 / 3 }')
   for root in "$HOME/.config/mozilla/firefox" "$HOME/.mozilla/firefox"; do
     ini="$root/profiles.ini"
     [ -e "$ini" ] || continue
@@ -97,6 +99,11 @@ $(firefox_tokens)
     --sidebar-background-color: $base !important; --sidebar-text-color: $ink !important;
     font-family: "$font" !important;
 }
+/* The first tab is as far from the side as from the top, and the buttons below line up with it */
+#tabbrowser-tabs[orient="horizontal"] { padding-inline-start: calc(var(--tab-margin-block) - var(--tab-margin-overflow-clip, 2px)) !important; }
+* { font-family: "$font" !important; }
+menupopup, panel, tooltip { font-size: $size !important; } /* user.js changes their font, and with it their size */
+#nav-bar { --toolbar-edge-padding: var(--tab-margin-block) !important; }
 #appMenu-menu-message, #PanelUI-fxa-menu-message { display: none !important; } /* an ad to sign in */
 CSS
       else
@@ -112,12 +119,19 @@ $(firefox_tokens)
     --newtab-text-primary-color: $ink !important; --newtab-primary-action-background: #$hex !important;
     font-family: "$font" !important;
   }
+  input, button, select, textarea { font-family: "$font" !important; }
 }
 CSS
       fi
       # Without this Firefox ignores both files
       grep -qs legacyUserProfileCustomizations "$profile/user.js" ||
         printf '// %s\nuser_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n' "$note" >> "$profile/user.js"
+      # Web pages that ask for the system font, or for its buttons and fields, would get the one of our GTK theme
+      if ! grep -qs 'ui\.font\.menu' "$profile/user.js"; then
+        for name in menu -moz-button -moz-field -moz-list; do
+          printf 'user_pref("ui.font.%s", "%s");\n' $name "$(fc-match -f '%{family[0]}' sans-serif)"
+        done >> "$profile/user.js"
+      fi
     done
   done
 }
