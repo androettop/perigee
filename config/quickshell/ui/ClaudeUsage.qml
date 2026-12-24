@@ -103,7 +103,7 @@ HoverDetail {
                     }
                     Label { id: age; anchors { right: parent.right; rightMargin: 12 } y: 6; height: 23; text: Claude.ago(session.modelData.since); color: Theme.muted }
                     Label { x: 12; y: 6; width: age.x - x - 12; height: 23; text: session.modelData.name; color: Theme.muted }
-                    Label { x: 12; y: 29; height: 23; text: I18n.t(session.modelData.reason === "permission prompt" ? "Needs your permission" : "Needs your answer") }
+                    Label { x: 12; y: 29; height: 23; text: I18n.t({ "permission prompt": "Needs your permission", "finished": "Finished, your turn" }[session.modelData.reason] ?? "Needs your answer") }
                 }
             }
         }

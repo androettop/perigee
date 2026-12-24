@@ -9,11 +9,14 @@ Rectangle {
     required property var modelData
     readonly property var action: Notifications.action(modelData)
     property bool floating: false
+    readonly property string app: Notifications.appOf(modelData)
+    readonly property string session: Notifications.claudeSession(modelData) ?? ""
+    readonly property bool fromClaude: Notifications.claudeSession(modelData) !== null
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
     readonly property string picture: modelData.image || (modelData.appIcon ? Quickshell.iconPath(modelData.appIcon, true) : "")
-    readonly property var group: floating ? [] : Notifications.groups[modelData.appName] ?? []
+    readonly property var group: floating ? [] : Notifications.groups[app] ?? []
     readonly property bool isHead: group.length > 1 && group[0] === modelData
-    readonly property bool expanded: Notifications.expandedApps.includes(modelData.appName)
+    readonly property bool expanded: Notifications.expandedApps.includes(app)
     height: body.height + 47
     color: floating ? Theme.base : area.containsMouse ? Qt.alpha(Theme.selection, 0.6) : "transparent"
     border { width: floating ? 1 : 0; color: critical ? Theme.highlight : Theme.line }
@@ -37,8 +40,9 @@ Rectangle {
     Row {
         x: 18; y: 10
         spacing: 12
-        Image { visible: root.picture !== ""; y: 5; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: root.picture; fillMode: Image.PreserveAspectCrop }
-        Label { width: Math.min(implicitWidth, 240); height: 26; text: root.modelData.appName || I18n.t("notification"); font.bold: true }
+        ClaudeMascot { visible: root.fromClaude; y: 8 }
+        Image { visible: root.picture !== "" && !root.fromClaude; y: 5; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: root.picture; fillMode: Image.PreserveAspectCrop }
+        Label { width: Math.min(implicitWidth, 240); height: 26; text: root.app || I18n.t("notification"); font.bold: true }
         Label { height: 26; text: Notifications.arrivals[root.modelData.id] ?? ""; color: Theme.muted }
         Rectangle {
             visible: root.isHead
@@ -46,20 +50,20 @@ Rectangle {
             color: "transparent"
             border { width: 1; color: groupArea.containsMouse ? Theme.focusLine : Theme.line }
             Label { id: groupLabel; anchors.centerIn: parent; text: root.expanded ? I18n.t("less") : "+" + (root.group.length - 1); color: groupArea.containsMouse ? Theme.ink : Theme.muted }
-            MouseArea { id: groupArea; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Notifications.toggleGroup(root.modelData.appName) }
+            MouseArea { id: groupArea; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Notifications.toggleGroup(root.app) }
         }
     }
     Button {
         anchors { right: parent.right; rightMargin: 8 }
         y: 7; width: 32; height: 32
-        onClicked: root.isHead && !root.expanded ? Notifications.dismissGroup(root.modelData.appName) : root.modelData.dismiss()
+        onClicked: root.isHead && !root.expanded ? Notifications.dismissGroup(root.app) : root.modelData.dismiss()
         Icon { anchors.centerIn: parent; name: "cross" }
     }
     Label {
         id: body
         x: 18; y: 36
         width: actionLabel.x - x - (actionLabel.visible ? 12 : 0)
-        text: Notifications.plainText(root.modelData.summary) + (root.modelData.body ? "\n" + Notifications.plainText(root.modelData.body) : "")
+        text: (root.fromClaude ? root.session : Notifications.plainText(root.modelData.summary)) + (root.modelData.body ? "\n" + Notifications.plainText(root.modelData.body) : "")
         color: Theme.muted
         wrapMode: Text.Wrap
         maximumLineCount: 4

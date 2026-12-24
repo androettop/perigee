@@ -2,7 +2,9 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 
 // Plan limits as reported by Claude Code's own /usage command, which spends no tokens,
 // and the open sessions that wait for an answer.
@@ -13,7 +15,21 @@ Singleton {
     property bool detail: false
     property var limits: [] // { name, usage, resets (Date or null) }
     property string plan: ""
-    property var waiting: [] // { pid, name, since, reason }
+    property var sessions: [] // those that wait or have finished: { pid, name, since, reason, window }
+    property var seen: ({}) // pid -> the "since" of the finished turn the user has already looked at
+    readonly property var waiting: sessions.filter(s => s.reason !== "finished" || seen[s.pid] !== s.since)
+    // Having its window in front is enough
+    readonly property string front: {
+        const w = ToplevelManager.activeToplevel, t = w ? Hyprland.toplevels.values.find(t => t.wayland === w) : null; // Hyprland's own one stays the same on an empty workspace
+        return t ? "0x" + t.address : "";
+    }
+    onFrontChanged: look()
+    onSessionsChanged: look()
+    function look() {
+        const l = waiting.filter(s => s.reason === "finished" && s.window === front);
+        if (l.length)
+            seen = Object.assign({}, seen, ...l.map(s => ({ [s.pid]: s.since })));
+    }
     property double lastUpdate: 0
     property double now: Date.now()
     property bool installed: false
@@ -32,12 +48,17 @@ Singleton {
         if (Settings.showClaude && !script.running)
             script.running = true;
     }
-    // Go to its window, or open it if there is none
+    // Go to the session that calls, or to its window, or open it if there is none
     function open() {
         if (loggedOut)
             launch("claude auth login");
+        else if (waiting.length)
+            focus(waiting[0]);
         else
             shower.running = true;
+    }
+    function openNamed(name) {
+        Quickshell.execDetached([Quickshell.shellPath("scripts/claude.sh"), "named", name]);
     }
     function launch(command) {
         Quickshell.execDetached({
@@ -117,11 +138,11 @@ Singleton {
     Process {
         command: [Quickshell.shellPath("scripts/claude.sh"), "waiting"]
         running: Settings.showClaude && root.installed
-        onRunningChanged: if (!running) root.waiting = []
+        onRunningChanged: if (!running) root.sessions = []
         stdout: SplitParser {
             onRead: line => {
-                if (line !== JSON.stringify(root.waiting))
-                    root.waiting = JSON.parse(line);
+                if (line !== JSON.stringify(root.sessions))
+                    root.sessions = JSON.parse(line);
             }
         }
     }
