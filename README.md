@@ -45,6 +45,8 @@ Choices are saved in `~/.local/state/perigee/`.
 
 The weather comes from [Open-Meteo](https://open-meteo.com), and only once you set a city. The bar can also show your Claude Code usage; it is off by default.
 
+The bar shows when something is using the microphone, the camera or the screen. Hover it to see which program it is, mute the microphone, see what is being shared or go to its window. Hover the resources for the details: temperatures, network speed and the programs that use the most. The settings let you choose what the right side shows, how, and in which order.
+
 Scrolling on the bar changes the brightness on the left half and the volume on the right; over the workspaces, it switches between them.
 
 The launcher also does sums: type `12*4` and Enter copies the result.

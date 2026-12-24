@@ -18,7 +18,11 @@ At 1920x1080. The accent comes from the wallpaper; these are the four bundled on
 
 ![theme](docs/screenshots/theme.png)
 
-**Settings.** One wallpaper, or a gallery that takes turns.
+**Resources**, on hover. Each processor and graphics card, memory, network, and the programs that use the most.
+
+![resources](docs/screenshots/resources.png)
+
+**Settings.** What the bar shows, and in which order.
 
 ![settings](docs/screenshots/settings.png)
 
