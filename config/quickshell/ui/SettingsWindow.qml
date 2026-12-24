@@ -10,8 +10,12 @@ FloatingWindow {
         [["theme", appearancePage], ["wallpaper", wallpaperPage], ["windows", windowsPage], ["bar", barPage]],
         [["display and sleep", displayPage], ["sound", soundPage], ["notifications", notificationsPage], ["keyboard and mouse", inputPage], ["language", languagePage], ["screenshot", capturePage]],
         [["clock and weather", clockPage]],
-        Extras.settings.map(e => [e.name, e.settings, e.title])
+        Extras.settings.map(e => [e.name, e.settings, e.title, e.icon])
     ].filter(g => g.length)
+    readonly property var icons: ({
+        "theme": "brush", "wallpaper": "picture", "windows": "window", "bar": "bar", "display and sleep": "screen", "sound": "speaker", "notifications": "bell",
+        "keyboard and mouse": "keyboard", "language": "globe", "screenshot": "crop", "clock and weather": "clock"
+    })
     readonly property var sections: groups.reduce((l, g) => l.concat(g), [])
     readonly property int current: Math.max(0, sections.findIndex(s => s[0] === UiState.settingsSection))
 
@@ -34,7 +38,7 @@ FloatingWindow {
         }
 
         Flickable {
-            width: 200
+            width: 220
             height: parent.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -50,7 +54,7 @@ FloatingWindow {
                         required property int index
                         Item {
                             visible: group.index > 0
-                            width: 200
+                            width: 220
                             height: 17
                             Divider { y: 8 }
                         }
@@ -59,23 +63,24 @@ FloatingWindow {
                             Button {
                                 id: tab
                                 required property var modelData
-                                width: 200
+                                width: 220
                                 height: 34
                                 active: modelData[0] === root.sections[root.current][0]
                                 onClicked: UiState.settingsSection = modelData[0]
                                 Rectangle { visible: tab.active; width: 2; height: parent.height; color: Theme.highlight }
-                                Label { x: 18; height: 34; text: tab.modelData[2] ?? I18n.t(tab.modelData[0]); color: tab.active ? Theme.ink : Theme.muted }
+                                Icon { x: 18; y: 9; name: tab.modelData[3] ?? root.icons[tab.modelData[0]] ?? ""; color: tab.active ? Theme.highlight : Theme.muted }
+                                Label { x: 46; height: 34; width: 166; text: tab.modelData[2] ?? I18n.t(tab.modelData[0]); color: tab.active ? Theme.ink : Theme.muted }
                             }
                         }
                     }
                 }
             }
         }
-        Rectangle { x: 200; width: 1; height: parent.height; color: Theme.line }
+        Rectangle { x: 220; width: 1; height: parent.height; color: Theme.line }
 
         Flickable {
             id: view
-            anchors { fill: parent; leftMargin: 201 }
+            anchors { fill: parent; leftMargin: 221 }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             contentHeight: page.height + 48

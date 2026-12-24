@@ -17,6 +17,11 @@ Singleton {
     property real swapTotalGb: 0
     property real swapGb: 0
     property string load: ""
+    property real download: 0 // bytes per second
+    property real upload: 0
+    property var lastNetwork: null
+    property var topCpu: [] // { name, value }: percentage of the whole processor
+    property var topMemory: [] // in MB
     property int mhz: 0
     property int nvme: -1
     property string cpuName: ""
@@ -61,6 +66,8 @@ Singleton {
 
     onDetailChanged: if (detail) {
         loadavg.reload();
+        lastNetwork = null;
+        netdev.reload();
         slow.triggered();
     }
 
@@ -72,8 +79,10 @@ Singleton {
         onTriggered: {
             stat.reload();
             meminfo.reload();
-            if (root.detail)
+            if (root.detail) {
                 loadavg.reload();
+                netdev.reload();
+            }
         }
     }
     Timer {
@@ -126,6 +135,41 @@ Singleton {
         id: loadavg
         path: "/proc/loadavg"
         onLoaded: root.load = text().split(" ").slice(0, 3).join(" ")
+    }
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        onLoaded: {
+            // Only real cards: what goes through a VPN or a container goes through them too
+            let down = 0, up = 0;
+            for (const l of text().split("\n")) {
+                const m = /^\s*((?:en|eth|wl|ww|usb)\S*):\s*(.+)$/.exec(l);
+                if (!m)
+                    continue;
+                const n = m[2].split(/\s+/).map(Number);
+                down += n[0];
+                up += n[8];
+            }
+            const time = Date.now(), before = root.lastNetwork;
+            const rate = (a, b) => before && time > before.time ? Math.max(0, (a - b) * 1000 / (time - before.time)) : 0;
+            root.download = rate(down, before?.down);
+            root.upload = rate(up, before?.up);
+            root.lastNetwork = { down, up, time };
+        }
+    }
+    Process {
+        running: root.detail
+        command: [Quickshell.shellPath("scripts/processes.sh")]
+        stdout: SplitParser {
+            onRead: line => {
+                const [kind, ...rest] = line.split("|");
+                const list = rest.filter(x => x).map(x => ({ name: x.slice(x.indexOf(" ") + 1), value: Number(x.split(" ")[0]) }));
+                if (kind === "cpu")
+                    root.topCpu = list;
+                else
+                    root.topMemory = list;
+            }
+        }
     }
     Process {
         running: true

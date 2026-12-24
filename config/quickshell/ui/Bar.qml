@@ -56,7 +56,7 @@ PanelWindow {
     }
     RowLayout {
         id: right
-        anchors.right: parent.right
+        anchors { right: parent.right; rightMargin: 12 }
         height: parent.height
         spacing: 22 // the negative margins offset each button's own padding
 
@@ -72,23 +72,39 @@ PanelWindow {
             Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: Theme.highlight }
             Label { id: duration; x: 28; height: parent.height; text: Math.floor(Capture.seconds / 60) + ":" + String(Capture.seconds % 60).padStart(2, "0") }
         }
-        Tray { Layout.rightMargin: -6; visible: Settings.showTray && root.panel !== "theme" }
-        Battery { visible: Settings.showBattery && SystemUsage.hasBattery && root.panel !== "theme" }
-        ClaudeUsage { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Claude.visible && root.panel !== "theme" }
-        UsageMeters { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Settings.showUsage && root.panel !== "theme"; compact: root.width < 2200 }
         Repeater {
-            model: Extras.bar
+            model: BarItems.order
             Loader {
-                required property var modelData
-                Layout.leftMargin: -8
-                Layout.rightMargin: -8
-                visible: root.panel !== "theme" && (item?.shown ?? true)
-                sourceComponent: modelData.bar
+                id: slot
+                required property string modelData
+                readonly property var extra: BarItems.extra(modelData)
+                readonly property var kind: root.items[modelData]
+                // Each item has some padding of its own, which does not count for the spacing
+                Layout.leftMargin: -(extra ? 8 : kind?.left ?? 0)
+                Layout.rightMargin: -(extra ? 8 : kind?.right ?? 0)
+                visible: root.panel !== "theme" && (extra ? item?.shown ?? true : kind?.shown ?? false)
+                sourceComponent: extra ? extra.bar : kind?.component ?? null
             }
         }
-        WeatherBadge { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Weather.shown && !!Weather.data && root.panel !== "theme" }
+    }
+    readonly property var items: ({
+        privacy: { component: privacy, left: 8, right: 8, shown: Privacy.active },
+        tray: { component: tray, left: 0, right: 6, shown: Settings.showTray },
+        battery: { component: battery, left: 0, right: 0, shown: Settings.showBattery && SystemUsage.hasBattery },
+        claude: { component: claude, left: 8, right: 8, shown: Claude.visible },
+        resources: { component: resources, left: 8, right: 8, shown: Settings.showUsage },
+        weather: { component: weather, left: 8, right: 8, shown: Weather.shown && !!Weather.data },
+        notifications: { component: bell, left: 12, right: 12, shown: true }
+    })
+    Component { id: privacy; PrivacyBadge {} }
+    Component { id: tray; Tray {} }
+    Component { id: battery; Battery {} }
+    Component { id: claude; ClaudeUsage {} }
+    Component { id: resources; UsageMeters {} }
+    Component { id: weather; WeatherBadge {} }
+    Component {
+        id: bell
         Button {
-            Layout.leftMargin: -12
             implicitWidth: 40
             implicitHeight: Theme.barHeight
             active: root.panel === "notifications"

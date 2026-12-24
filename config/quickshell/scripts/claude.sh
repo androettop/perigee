@@ -2,8 +2,10 @@
 # claude.sh usage        the plan and its limits, or "missing" or "logged-out"
 # claude.sh waiting      the open sessions that wait for the user, as a JSON array, every 3 seconds
 # claude.sh focus <pid>  go to the window of a session
+# claude.sh show [app]   go to a session that waits, the window of the desktop app or any session; fails if there is none
 PATH="$HOME/.local/bin:$PATH"
 shopt -s nullglob
+exec </dev/null # with no sessions, jq and grep would wait for the keyboard
 dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions
 
 # The fields of /proc/<pid>/stat after the program's name, which may have spaces: 1 is the parent, 19 the start time
@@ -20,27 +22,43 @@ if [ "$1" = usage ]; then
   exec timeout 30 claude -p /usage --no-session-persistence --strict-mcp-config </dev/null 2>/dev/null
 fi
 
-if [ "$1" = focus ]; then
-  pid=$2 pids=()
+go() { # the address of a window
+  [ -n "$1" ] && hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null
+}
+focus() { # the window of a session, by its pid
+  local pid=$1 pids=() name
   while [ "${pid:-0}" -gt 1 ] && stat "$pid"; do pids+=("$pid"); pid=${fields[1]}; done
-  name=$(jq -r '.name // ""' "$dir/$2.json")
+  name=$(jq -r '.name // ""' "$dir/$1.json")
   # One terminal process can have several windows: the title tells them apart
-  address=$(hyprctl clients -j | jq -r --arg name "$name" --arg pids "${pids[*]}" '
+  go "$(hyprctl clients -j | jq -r --arg name "$name" --arg pids "${pids[*]}" '
     ($pids | split(" ") | map(tonumber)) as $p
     | (map(select(.pid as $x | $p | index($x)))) as $own
-    | (($own | map(select($name != "" and (.title | contains($name))))) + $own)[0].address // empty')
-  [ -z "$address" ] || hyprctl dispatch "hl.dsp.focus({ window = \"address:$address\" })"
+    | (($own | map(select($name != "" and (.title | contains($name))))) + $own)[0].address // empty')"
+}
+sessions() { # the pids of the open ones: with "waiting" the longest wait first, otherwise the latest used first
+  jq -rs --arg only "${1:-}" '(if $only == "" then sort_by(-(.statusUpdatedAt // 0)) else map(select(.status == $only)) | sort_by(.statusUpdatedAt // 0) end)[]
+    | "\(.pid) \(.procStart // "")"' "$dir"/*.json 2>/dev/null | while read -r pid start; do
+    # A session that died leaves its file behind
+    stat "$pid" && [ "${start:-${fields[19]}}" = "${fields[19]}" ] && echo "$pid"
+  done
+}
+
+if [ "$1" = focus ]; then
+  focus "$2"
   exit
+fi
+if [ "$1" = show ]; then
+  for pid in $(sessions waiting); do focus "$pid" && exit; done
+  go "$(hyprctl clients -j | jq -r --arg app "$2" '[.[] | select($app != "" and .class == $app)] | sort_by(.focusHistoryID)[0].address // empty')" && exit
+  for pid in $(sessions); do focus "$pid" && exit; done
+  exit 1
 fi
 
 while :; do
   waiting=()
-  for file in "$dir"/*.json; do
-    grep -qsE '"status": ?"waiting"' "$file" || continue
-    # A session that died leaves its file behind
-    IFS='|' read -r pid start < <(jq -r '"\(.pid)|\(.procStart // "")"' "$file" 2>/dev/null)
-    stat "$pid" && [ "${start:-${fields[19]}}" = "${fields[19]}" ] && waiting+=("$file")
-  done
+  if grep -qsE '"status": ?"waiting"' "$dir"/*.json; then
+    for pid in $(sessions waiting); do waiting+=("$dir/$pid.json"); done
+  fi
   if [ ${#waiting[@]} -gt 0 ]; then
     jq -sc 'map({ pid, name: (.name // (.cwd | split("/") | last)), since: (.statusUpdatedAt // 0), reason: (.waitingFor // "") }) | sort_by(.since)' "${waiting[@]}" 2>/dev/null
   else

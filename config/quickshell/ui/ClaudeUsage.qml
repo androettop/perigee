@@ -12,22 +12,50 @@ HoverDetail {
     }
     onOpenChanged: Claude.detail = open
 
+    // A session waits for the user, who is not looking at the panel yet
+    readonly property bool calling: visible && Claude.waiting.length > 0 && !open
+
+    Rectangle {
+        id: glow
+        anchors.fill: parent
+        color: Theme.warm
+        opacity: 0
+        SequentialAnimation {
+            running: root.calling
+            loops: Animation.Infinite
+            onStopped: glow.opacity = 0
+            NumberAnimation { target: glow; property: "opacity"; to: 0.2; duration: 350; easing.type: Easing.InOutQuad }
+            PauseAnimation { duration: 200 }
+            NumberAnimation { target: glow; property: "opacity"; to: 0; duration: 350; easing.type: Easing.InOutQuad }
+            PauseAnimation { duration: 200 }
+        }
+    }
+
     Row {
         id: summary
         anchors.centerIn: parent
         spacing: 8
-        ClaudeMascot {
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            Rectangle {
-                visible: Claude.waiting.length > 0
-                x: -8; y: -8; width: 14; height: 14; radius: 7
-                color: Theme.highlight
-                Label { anchors.centerIn: parent; text: Math.min(9, Claude.waiting.length); color: Theme.base; font { pixelSize: 10; bold: true } }
+            width: mascot.width
+            height: mascot.height
+            ClaudeMascot { id: mascot }
+            // Two hops and a rest, to call for attention
+            SequentialAnimation {
+                running: root.calling
+                loops: Animation.Infinite
+                onStopped: mascot.y = 0
+                SequentialAnimation {
+                    loops: 2
+                    NumberAnimation { target: mascot; property: "y"; to: -6; duration: 150; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: mascot; property: "y"; to: 0; duration: 150; easing.type: Easing.InQuad }
+                }
+                PauseAnimation { duration: 800 }
             }
         }
         Label { visible: Claude.loggedOut; height: Theme.barHeight; text: I18n.t("log in"); color: Claude.color }
         Repeater {
-            model: Claude.limits
+            model: Claude.limits.filter(l => Settings.claudeLimits === "both" || (Settings.claudeLimits === "session") === (l.name === "Current session"))
             Row {
                 required property var modelData
                 required property int index

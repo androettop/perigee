@@ -29,25 +29,25 @@ Singleton {
     readonly property var current: results[index] ?? null
 
     readonly property var commands: [
-        { short: "o", name: "open", detail: I18n.t("open an application"), run: () => UiState.open("open", UiState.monitor) },
-        { short: "p", name: "clipboard", alias: "paste", detail: I18n.t("what you copied last"), run: () => UiState.open("clipboard", UiState.monitor) },
-        { short: "w", name: "windows", detail: I18n.t("switch windows"), run: () => UiState.open("windows", UiState.monitor) },
-        { short: "e", name: "emoji", detail: I18n.t("emojis"), run: () => UiState.open("emoji", UiState.monitor) },
-        { short: "t", name: "theme", detail: I18n.t("accent, wallpaper and windows"), run: () => UiState.open("theme", UiState.monitor) },
-        { short: "n", name: "notifications", detail: I18n.t("notifications and controls"), run: () => UiState.open("notifications", UiState.monitor) },
-        { short: "s", name: "screenshot", detail: I18n.t("take a screenshot"), run: () => Capture.start("photo") },
-        { short: "r", name: "record", detail: I18n.t("record the screen"), run: () => Capture.start("video") },
-        { short: "ocr", name: "ocr", detail: I18n.t("copy text from the screen"), run: () => Capture.start("text") },
-        { short: "c", name: "color", detail: I18n.t("pick a color from the screen"), run: () => Capture.start("color") },
-        { short: "set", name: "settings", detail: I18n.t("settings"), run: () => UiState.openSettings() },
-        { short: "h", name: "help", detail: I18n.t("keyboard shortcuts"), run: () => UiState.open("help", UiState.monitor) },
-        { short: "l", name: "lock", detail: I18n.t("lock"), run: () => Session.run("lock") },
-        { short: "x", name: "power", detail: I18n.t("lock, suspend or power off"), run: () => UiState.open("exit", UiState.monitor) },
-        { short: "q", name: "quit", detail: I18n.t("close the window"), argv: ["hyprctl", "dispatch", "hl.dsp.window.close()"] },
-        { short: "qa", name: "quitall", alias: "logout", detail: I18n.t("log out"), run: () => Session.run("exit") },
-        { short: "sus", name: "suspend", detail: I18n.t("suspend"), run: () => Session.run("suspend") },
-        { short: "reb", name: "reboot", detail: I18n.t("reboot"), run: () => Session.run("reboot") },
-        { short: "off", name: "poweroff", alias: "shutdown", detail: I18n.t("power off"), run: () => Session.run("poweroff") }
+        { short: "o", icon: "window", name: "open", detail: I18n.t("open an application"), run: () => UiState.open("open", UiState.monitor) },
+        { short: "p", icon: "clipboard", name: "clipboard", alias: "paste", detail: I18n.t("what you copied last"), run: () => UiState.open("clipboard", UiState.monitor) },
+        { short: "w", icon: "window", name: "windows", detail: I18n.t("switch windows"), run: () => UiState.open("windows", UiState.monitor) },
+        { short: "e", icon: "smile", name: "emoji", detail: I18n.t("emojis"), run: () => UiState.open("emoji", UiState.monitor) },
+        { short: "t", icon: "brush", name: "theme", detail: I18n.t("accent, wallpaper and windows"), run: () => UiState.open("theme", UiState.monitor) },
+        { short: "n", icon: "bell", name: "notifications", detail: I18n.t("notifications and controls"), run: () => UiState.open("notifications", UiState.monitor) },
+        { short: "s", icon: "crop", name: "screenshot", detail: I18n.t("take a screenshot"), run: () => Capture.start("photo") },
+        { short: "r", icon: "record", name: "record", detail: I18n.t("record the screen"), run: () => Capture.start("video") },
+        { short: "ocr", icon: "letters", name: "ocr", detail: I18n.t("copy text from the screen"), run: () => Capture.start("text") },
+        { short: "c", icon: "dropper", name: "color", detail: I18n.t("pick a color from the screen"), run: () => Capture.start("color") },
+        { short: "set", icon: "sliders", name: "settings", detail: I18n.t("settings"), run: () => UiState.openSettings() },
+        { short: "h", icon: "question", name: "help", detail: I18n.t("keyboard shortcuts"), run: () => UiState.open("help", UiState.monitor) },
+        { short: "l", icon: "lock", name: "lock", detail: I18n.t("lock"), run: () => Session.run("lock") },
+        { short: "x", icon: "power", name: "power", detail: I18n.t("lock, suspend or power off"), run: () => UiState.open("exit", UiState.monitor) },
+        { short: "q", icon: "cross", name: "quit", detail: I18n.t("close the window"), argv: ["hyprctl", "dispatch", "hl.dsp.window.close()"] },
+        { short: "qa", icon: "door", name: "quitall", alias: "logout", detail: I18n.t("log out"), run: () => Session.run("exit") },
+        { short: "sus", icon: "moon", name: "suspend", detail: I18n.t("suspend"), run: () => Session.run("suspend") },
+        { short: "reb", icon: "restart", name: "reboot", detail: I18n.t("reboot"), run: () => Session.run("reboot") },
+        { short: "off", icon: "power", name: "poweroff", alias: "shutdown", detail: I18n.t("power off"), run: () => Session.run("poweroff") }
     ]
 
     onTextChanged: index = 0
@@ -79,19 +79,23 @@ Singleton {
     function searchApps(q) {
         const r = [], result = calculate(q);
         if (result !== "")
-            r.push({ name: result, detail: I18n.t("copy"), copy: result, points: 6, usage: 0 });
+            r.push({ name: result, icon: "equals", detail: I18n.t("copy"), copy: result, points: 6, usage: 0 });
         for (const a of DesktopEntries.applications.values) {
             if (a.noDisplay)
                 continue;
             const p = q ? score(a.name, [a.genericName, a.comment, a.id.split(".").pop(), ...a.keywords].join(" "), q) : 1;
             if (p)
-                r.push({ name: a.name, detail: a.genericName || a.comment, app: a, points: p, usage: launches[a.id] ?? 0 });
+                r.push({ name: a.name, detail: a.genericName || a.comment, app: a, icon: iconFor(a), points: p, usage: launches[a.id] ?? 0 });
         }
         if (q)
             for (const c of commands)
                 if (!["o", "q"].includes(c.short) && [c.name, c.alias ?? ""].some(n => n.startsWith(q)))
                     r.push(Object.assign({ points: c.name === q ? 5 : 2.5, usage: 0 }, c));
         return r.sort((a, b) => b.points - a.points || b.usage - a.usage || a.name.localeCompare(b.name));
+    }
+    // For the applications whose own icon is not installed
+    function iconFor(a) {
+        return /file-?manager/i.test(a.icon + a.categories.join()) ? "folder" : a.categories.includes("Settings") ? "sliders" : "window";
     }
     // Only digits and operators get to run, so nothing else can.
     function calculate(q) {

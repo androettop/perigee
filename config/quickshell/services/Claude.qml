@@ -32,12 +32,26 @@ Singleton {
         if (Settings.showClaude && !script.running)
             script.running = true;
     }
+    // Go to its window, or open it if there is none
     function open() {
-        const inTerminal = c => ["kitty", "sh", "-c", 'PATH="$HOME/.local/bin:$PATH" exec ' + c];
+        if (loggedOut)
+            launch("claude auth login");
+        else
+            shower.running = true;
+    }
+    function launch(command) {
         Quickshell.execDetached({
-            command: loggedOut ? inTerminal("claude auth login") : app ? app.command : inTerminal("claude"),
+            command: app && !loggedOut ? app.command : ["kitty", "sh", "-c", 'PATH="$HOME/.local/bin:$PATH" exec ' + command],
             workingDirectory: Quickshell.env("HOME")
         });
+    }
+    Process {
+        id: shower
+        command: [Quickshell.shellPath("scripts/claude.sh"), "show", root.app?.startupClass || root.app?.id || ""]
+        onExited: code => {
+            if (code !== 0)
+                root.launch("claude");
+        }
     }
     function focus(session) {
         Quickshell.execDetached([Quickshell.shellPath("scripts/claude.sh"), "focus", String(session.pid)]);

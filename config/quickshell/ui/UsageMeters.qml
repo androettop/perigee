@@ -4,7 +4,6 @@ import qs.services
 
 HoverDetail {
     id: root
-    property bool compact: false // without temperatures on the bar, so that narrow screens keep the clock centered
     implicitWidth: summary.width + 16
     detailWidth: 440
     onOpenChanged: SystemUsage.detail = open
@@ -18,6 +17,9 @@ HoverDetail {
     }
     function ghz(mhz) {
         return mhz >= 1000 ? (mhz / 1000).toFixed(2) + " GHz" : mhz + " MHz";
+    }
+    function speed(bytes) {
+        return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + " MB/s" : Math.round(bytes / 1e3) + " KB/s";
     }
     function level(usage) {
         return usage >= 85 ? Theme.hot : usage >= 60 ? Theme.warm : Theme.ink;
@@ -34,28 +36,45 @@ HoverDetail {
         opacity: item.asleep ? 0.5 : 1
     }
 
-    TextMetrics { id: digits; font.family: Theme.font; font.pixelSize: Theme.fontSize; text: "100%" }
+    // What the bar shows: the reading, the longest it can be, and the temperature
+    function reading(item) {
+        const s = SystemUsage, percent = item.usage < 0 ? "–" : Math.round(item.usage) + "%";
+        if (item.kind === "ram") {
+            const total = gb(s.ramTotalGb), used = gb(s.ramGb), free = gb(s.ramTotalGb - s.ramGb);
+            return { percent: [percent, "100%"], used: [used + " GB", total + " GB"], free: [free + " GB", total + " GB"], both: [used + "/" + total + " GB", total + "/" + total + " GB"] }[Settings.usageMemory] ?? [percent, "100%"];
+        }
+        const parts = Settings.usagePercent ? [[percent, "100%"]] : [];
+        if (Settings.usageVideoMemory && item.totalMb > 0)
+            parts.push([gb(item.usedMb / 1024) + " GB", gb(item.totalMb / 1024) + " GB"]);
+        return [parts.map(p => p[0]).join(" "), parts.map(p => p[1]).join(" ")];
+    }
+    readonly property var all: [cpu, ...gpus, ram]
+    readonly property var parts: all.filter(i => !Settings.usageHidden.includes(i.kind === "gpu" ? i.name || i.card : i.kind))
 
     Row {
         id: summary
         anchors.centerIn: parent
         spacing: 12
+        Icon { visible: root.parts.length === 0; anchors.verticalCenter: parent.verticalCenter; name: "cpu" } // the panel stays at hand
         Repeater {
-            model: 2 + root.gpus.length // a number, so that new readings do not rebuild the items
+            model: root.parts.length // a number, so that new readings do not rebuild the items
             Row {
                 id: meter
                 required property int index
-                readonly property var item: index === 0 ? root.cpu : root.gpus[index - 1] ?? root.ram
+                readonly property var item: root.parts[index] ?? root.ram
+                readonly property var reading: root.reading(item)
                 BrandIcon { anchors.verticalCenter: parent.verticalCenter; item: meter.item; plain: meter.item.kind === "cpu" && root.gpus.some(g => g.brand === meter.item.brand) } // an Intel processor and its GPU
                 Label {
-                    width: Math.ceil(digits.advanceWidth) + 3
+                    visible: text !== ""
+                    width: Math.ceil(longest.advanceWidth) + 3 // always the same, so the bar does not move
                     height: Theme.barHeight
                     horizontalAlignment: Text.AlignRight
-                    text: meter.item.usage < 0 ? "–" : Math.round(meter.item.usage) + "%"
+                    text: meter.reading[0]
                     color: meter.item.usage < 0 ? Theme.faint : root.level(meter.item.usage)
+                    TextMetrics { id: longest; font.family: Theme.font; font.pixelSize: Theme.fontSize; text: meter.reading[1] }
                 }
                 Label {
-                    visible: !root.compact && meter.item.temp >= 0
+                    visible: Settings.usageTemperature && meter.item.temp >= 0
                     height: Theme.barHeight
                     leftPadding: 7
                     text: meter.item.temp + "°"
@@ -120,6 +139,39 @@ HoverDetail {
         Item { width: 1; height: 10 }
         Divider {}
         Item { width: 1; height: 6 }
+        // What uses the most processor, and the most memory
+        Row {
+            spacing: cells.spacing
+            Repeater {
+                model: 2
+                Column {
+                    id: ranking
+                    required property int index
+                    readonly property var list: index ? SystemUsage.topMemory : SystemUsage.topCpu
+                    width: (panel.width - cells.spacing) / 2
+                    Repeater {
+                        model: 3
+                        Item {
+                            required property int index
+                            readonly property var entry: ranking.list[index] ?? null
+                            width: ranking.width
+                            height: 24
+                            Label { width: parent.width - amount.width - 8; height: 24; text: parent.entry?.name ?? ""; color: Theme.muted }
+                            Label {
+                                id: amount
+                                anchors.right: parent.right
+                                height: 24
+                                text: !parent.entry ? "" : ranking.index ? (parent.entry.value >= 1000 ? root.gb(parent.entry.value / 1024) + " GB" : parent.entry.value + " MB") : parent.entry.value + "%"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Item { width: 1; height: 6 }
+        Divider {}
+        Item { width: 1; height: 6 }
+        FactRow { name: I18n.t("network"); value: "↓ " + root.speed(SystemUsage.download) + "  ↑ " + root.speed(SystemUsage.upload) }
         FactRow { name: I18n.t("disk"); value: SystemUsage.diskGb + " / " + SystemUsage.diskTotalGb + " GB  " + SystemUsage.disk + "%" + (SystemUsage.nvme >= 0 ? "  " + SystemUsage.nvme + "°" : "") }
         FactRow {
             name: I18n.t("battery")

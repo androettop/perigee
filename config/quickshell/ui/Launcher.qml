@@ -7,6 +7,7 @@ import qs.services
 PanelWindow {
     id: root
     readonly property bool isClipboard: Search.inClipboard
+    readonly property bool isApps: !Search.inClipboard && !Search.inHelp && !Search.inCommands && !Search.inExit && !Search.inEmojis
     readonly property bool alignRight: isClipboard || Search.inHelp
     readonly property int limit: Search.inHelp ? 828 : Search.inCommands ? 576 : 432
     property var mouse: null // last position: the list may appear under a still pointer
@@ -73,6 +74,19 @@ PanelWindow {
                     clipId: entry.modelData.image ? entry.modelData.id : ""
                 }
                 Label { visible: Search.inEmojis; height: parent.height; width: 24; text: entry.modelData.emoji ?? "" }
+                Item {
+                    visible: root.isApps
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 18
+                    height: 18
+                    Image {
+                        id: picture
+                        anchors.fill: parent
+                        sourceSize: Qt.size(36, 36)
+                        source: root.isApps && entry.modelData.app ? Quickshell.iconPath(entry.modelData.app.icon, true) : ""
+                    }
+                    Icon { visible: picture.status !== Image.Ready; anchors.centerIn: parent; name: entry.modelData.icon ?? "window" }
+                }
                 Icon { visible: Search.inExit; anchors.verticalCenter: parent.verticalCenter; name: entry.modelData.icon ?? "" }
                 Label {
                     visible: Search.inCommands

@@ -13,10 +13,18 @@ Singleton {
 
     property bool showTray: true
     property bool showUsage: true
+    property bool showPrivacy: true
     property bool showClaude: false
     property bool showBattery: true
     property bool showDate: true
     property bool showWeather: true
+    property var barOrder: [] // keys of BarItems; empty is the usual order
+    property var usageHidden: [] // "cpu", "ram" or the name of a GPU
+    property bool usagePercent: true
+    property bool usageTemperature: false
+    property bool usageVideoMemory: false
+    property string usageMemory: "percent" // percent, used, free, both
+    property string claudeLimits: "both" // both, session, week
     property string city: "" // "City" or "City, state"
     property int workspaces: 5
     property var clocks: [""] // "" is the local time
@@ -45,7 +53,7 @@ Singleton {
     property bool animations: true
     property var monitors: ({}) // name -> "mode|position|scale"
 
-    readonly property var keys: ["language", "showTray", "showUsage", "showClaude", "showBattery", "showDate", "showWeather", "city", "workspaces", "clocks",
+    readonly property var keys: ["language", "showTray", "showUsage", "showPrivacy", "showClaude", "showBattery", "showDate", "showWeather", "barOrder", "usageHidden", "usagePercent", "usageTemperature", "usageVideoMemory", "usageMemory", "claudeLimits", "city", "workspaces", "clocks",
         "doNotDisturb", "toastSeconds", "lockMinutes", "screenOffMinutes", "suspendMinutes", "warmth", "nightSchedule", "nightFrom", "nightTo", "brightness", "mixerOpen", "recordAudio", "saveScreenshots", "editScreenshots"].concat(hyprlandKeys)
     readonly property var hyprlandKeys: ["keyboard", "sensitivity", "naturalScroll", "focusFollowsMouse", "animations", "monitors"]
     property bool loaded: false
