@@ -51,7 +51,7 @@ Scrolling on the bar changes the brightness on the left half and the volume on t
 
 The launcher also does sums: type `12*4` and Enter copies the result.
 
-In a screenshot, `d` turns on drawing: arrows, boxes, freehand, text and solid covers for what should not be seen, before it is copied.
+In a screenshot, `d` turns on drawing for that one: arrows, boxes, freehand, text and covers for what should not be seen, before it is copied. A cover can be a solid color, a strong blur, the color around it, or pixels; avoid the pixels for passwords and the like, since they keep more of what was there.
 
 The night light can turn on by itself, at set times or from sunset to sunrise in your city (Super+I).
 
