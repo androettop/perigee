@@ -60,6 +60,7 @@ HoverDetail {
             model: root.parts.length // a number, so that new readings do not rebuild the items
             Row {
                 id: meter
+                height: Theme.barHeight // also with nothing but the icon
                 required property int index
                 readonly property var item: root.parts[index] ?? root.ram
                 readonly property var reading: root.reading(item)
