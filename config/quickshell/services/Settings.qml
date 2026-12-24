@@ -43,7 +43,6 @@ Singleton {
 
     property string recordAudio: "no" // no, system, microphone
     property bool saveScreenshots: false
-    property bool editScreenshots: false
 
     // Applied by Hyprland
     property string keyboard: "us:"
@@ -54,7 +53,7 @@ Singleton {
     property var monitors: ({}) // name -> "mode|position|scale"
 
     readonly property var keys: ["language", "showTray", "showUsage", "showPrivacy", "showClaude", "showBattery", "showDate", "showWeather", "barOrder", "usageHidden", "usagePercent", "usageTemperature", "usageVideoMemory", "usageMemory", "claudeLimits", "city", "workspaces", "clocks",
-        "doNotDisturb", "toastSeconds", "lockMinutes", "screenOffMinutes", "suspendMinutes", "warmth", "nightSchedule", "nightFrom", "nightTo", "brightness", "mixerOpen", "recordAudio", "saveScreenshots", "editScreenshots"].concat(hyprlandKeys)
+        "doNotDisturb", "toastSeconds", "lockMinutes", "screenOffMinutes", "suspendMinutes", "warmth", "nightSchedule", "nightFrom", "nightTo", "brightness", "mixerOpen", "recordAudio", "saveScreenshots"].concat(hyprlandKeys)
     readonly property var hyprlandKeys: ["keyboard", "sensitivity", "naturalScroll", "focusFollowsMouse", "animations", "monitors"]
     property bool loaded: false
     signal saved

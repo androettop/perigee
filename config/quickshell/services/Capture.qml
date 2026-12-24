@@ -14,6 +14,7 @@ Singleton {
     readonly property var modes: ["region", "window", "screen"]
     property string focused: ""
     property var windows: []
+    property bool drawFirst: false // only for the screenshot being taken
     property var editing: null // { screen, area, density } while drawing on a screenshot
     property int number: 0
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/perigee"
@@ -37,6 +38,7 @@ Singleton {
         }
         action = what;
         mode = "region";
+        drawFirst = false;
         focused = Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name;
         // Keeps the closing panel out of the picture.
         pending.interval = UiState.panel ? 250 : 1;
@@ -53,7 +55,7 @@ Singleton {
 
     // relative to the screen, in logical pixels
     function confirm(screen, r, density, drawing) {
-        if (action === "photo" && Settings.editScreenshots && !editing) {
+        if (action === "photo" && drawFirst && !editing) {
             editing = { screen: screen.name, area: r, density };
             return;
         }

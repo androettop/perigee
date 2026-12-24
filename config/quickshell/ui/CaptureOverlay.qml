@@ -118,7 +118,7 @@ PanelWindow {
             else if (e.key === Qt.Key_G && root.photo)
                 Settings.saveScreenshots = !Settings.saveScreenshots;
             else if (e.key === Qt.Key_D && root.photo)
-                Settings.editScreenshots = !Settings.editScreenshots;
+                Capture.drawFirst = !Capture.drawFirst;
         }
     }
     Loader {
@@ -171,8 +171,8 @@ PanelWindow {
                 visible: root.photo
                 width: draw.width; height: draw.height
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Settings.editScreenshots = !Settings.editScreenshots
-                KeyHints { id: draw; keys: [["d", Settings.editScreenshots ? "draw first" : "as it is"]] }
+                onClicked: Capture.drawFirst = !Capture.drawFirst
+                KeyHints { id: draw; keys: [["d", Capture.drawFirst ? "draw first" : "as it is"]] }
             }
             MouseArea {
                 visible: root.video || root.photo
