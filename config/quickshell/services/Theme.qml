@@ -16,6 +16,13 @@ Singleton {
     readonly property color line: "#33342f"
     readonly property color selection: "#22231f"
     readonly property color track: Qt.alpha(ink, 0.2)
+    readonly property color warm: "#ecc98a" // for meters that are getting high, and then too high
+    readonly property color hot: "#f2708a"
+    readonly property var brands: ({
+        ryzen: "#ff7a3d", amd: "#f0453a", intel: "#45d0e6", nvidia: "#8fce3c",
+        apple: "#dcd9cf", snapdragon: "#ff4f5e", qualcomm: "#6f8cff", raspberry: "#ee4b7f", arm: "#22b8dc",
+        vmware: "#86b6dd", virtualbox: "#4f9dff", qemu: "#ff8a2a", microsoft: "#38b6f5"
+    })
     readonly property color focusLine: Qt.alpha(highlight, 0.45)
 
     // Sizes give every font a similar width; pixel fonts use their exact size.

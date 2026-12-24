@@ -43,7 +43,7 @@ Singleton {
         Quickshell.execDetached([Quickshell.shellPath("scripts/claude.sh"), "focus", String(session.pid)]);
     }
     function levelColor(usage) {
-        return usage >= 80 ? color : usage >= 60 ? "#ecc98a" : Theme.ink;
+        return usage >= 80 ? color : usage >= 60 ? Theme.warm : Theme.ink;
     }
     // "Dec 22, 2:40am" or "2:40am"
     function parseDate(s) {

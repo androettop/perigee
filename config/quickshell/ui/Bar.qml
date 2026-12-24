@@ -75,7 +75,7 @@ PanelWindow {
         Tray { Layout.rightMargin: -6; visible: Settings.showTray && root.panel !== "theme" }
         Battery { visible: Settings.showBattery && SystemUsage.hasBattery && root.panel !== "theme" }
         ClaudeUsage { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Claude.visible && root.panel !== "theme" }
-        UsageMeters { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Settings.showUsage && root.panel !== "theme" }
+        UsageMeters { Layout.leftMargin: -8; Layout.rightMargin: -8; visible: Settings.showUsage && root.panel !== "theme"; compact: root.width < 2200 }
         Repeater {
             model: Extras.bar
             Loader {

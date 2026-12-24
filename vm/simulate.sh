@@ -6,8 +6,11 @@ put() { mkdir -p "$(dirname "$root/$1")"; echo "$2" > "$root/$1"; }
 put sys/class/hwmon/hwmon0/name k10temp; put sys/class/hwmon/hwmon0/temp1_input 51000
 put sys/class/drm/card1/device/vendor 0x1002; put sys/class/drm/card1/device/gpu_busy_percent 35
 put sys/class/drm/card1/device/hwmon/hwmon1/temp1_input 50000
-put sys/class/drm/card2/device/vendor 0x10de; put sys/class/drm/card2/device/power/runtime_status suspended
-put proc/driver/nvidia/gpus/0/information "Model: NVIDIA GeForce RTX"
+put sys/class/drm/card1/device/device 0x73df; put sys/class/drm/card1/device/hwmon/hwmon1/freq1_input 1830000000
+put sys/class/drm/card1/device/mem_info_vram_used 1395864371; put sys/class/drm/card1/device/mem_info_vram_total 12868124672
+put sys/class/hwmon/hwmon2/name nvme; put sys/class/hwmon/hwmon2/temp1_input 40000
+put sys/class/drm/card2/device/uevent PCI_SLOT_NAME=0; put sys/class/drm/card2/device/vendor 0x10de; put sys/class/drm/card2/device/power/runtime_status suspended
+put proc/driver/nvidia/gpus/0/information "Model: NVIDIA GeForce RTX 3070 Ti"
 bat=sys/class/power_supply/BAT0
 put $bat/status Discharging; put $bat/capacity 82; put $bat/energy_now 48000000; put $bat/energy_full 58000000; put $bat/power_now 18000000
 grep -q HC_ROOT ~/.bash_profile || sed -i "1i export HC_ROOT=$root" ~/.bash_profile

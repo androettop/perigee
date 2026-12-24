@@ -12,11 +12,20 @@ Singleton {
     property int temp: -1
     property real ram: 0
     property real ramGb: 0
+    property real ramTotalGb: 0
     property real swap: 0
+    property real swapTotalGb: 0
     property real swapGb: 0
+    property string load: ""
+    property int mhz: 0
+    property int nvme: -1
+    property string cpuName: ""
+    property string cpuBrand: "" // a key of Theme.brands, or nothing
     property int disk: 0
     property int diskGb: 0
-    property var gpus: [] // { name, usage, temp, asleep }
+    property int diskTotalGb: 0
+    property var gpus: [] // { card, usage, temp, usedMb, totalMb, mhz, asleep, idle }; -1 is unknown
+    property var gpuNames: ({}) // card -> { brand, name }
 
     property bool hasBattery: false
     property int battery: 100
@@ -27,8 +36,13 @@ Singleton {
     property var lastSample: null
     property double lastNvidia: 0
 
-    readonly property var bars: [{ name: "cpu", usage: cpu }, { name: "ram", usage: ram }]
-        .concat(gpus.map(g => ({ name: g.name, usage: g.usage })))
+    // Intel only tells for how long the GPU has been idle, so its usage takes two readings.
+    function busy(idle, before) {
+        const time = Date.now() - (before?.idle?.time ?? 0);
+        if (!before?.idle || time <= 0)
+            return 0;
+        return Math.max(0, Math.min(100, 100 * (1 - (idle - before.idle.ms) / time)));
+    }
 
     function warnLowBattery() {
         if (!hasBattery || charging) {
@@ -45,7 +59,10 @@ Singleton {
         Quickshell.execDetached(["notify-send", "-u", "critical", "-a", I18n.t("battery"), I18n.t("low battery") + ", " + battery + "%", I18n.t("plug in the charger")]);
     }
 
-    onDetailChanged: if (detail) slow.triggered()
+    onDetailChanged: if (detail) {
+        loadavg.reload();
+        slow.triggered();
+    }
 
     Timer {
         interval: 2000
@@ -55,6 +72,8 @@ Singleton {
         onTriggered: {
             stat.reload();
             meminfo.reload();
+            if (root.detail)
+                loadavg.reload();
         }
     }
     Timer {
@@ -66,11 +85,11 @@ Singleton {
         onTriggered: {
             if (script.running)
                 return;
-            // Polling an NVIDIA GPU keeps it awake, so do it often only while someone is watching.
+            // Asking an NVIDIA GPU keeps it awake, so do it often only while someone is watching.
             const askNvidia = root.detail || Date.now() - root.lastNvidia > 60000;
             if (askNvidia)
                 root.lastNvidia = Date.now();
-            script.command = [Quickshell.shellPath("scripts/usage.sh")].concat(askNvidia ? ["nvidia"] : []);
+            script.command = [Quickshell.shellPath("scripts/usage.sh")].concat(askNvidia ? ["detail"] : []);
             script.running = true;
         }
     }
@@ -97,8 +116,34 @@ Singleton {
             const st = kb("SwapTotal"), su = st - kb("SwapFree");
             root.ram = total ? 100 * used / total : 0;
             root.ramGb = used / 1048576;
+            root.ramTotalGb = total / 1048576;
             root.swap = st ? 100 * su / st : 0;
             root.swapGb = su / 1048576;
+            root.swapTotalGb = st / 1048576;
+        }
+    }
+    FileView {
+        id: loadavg
+        path: "/proc/loadavg"
+        onLoaded: root.load = text().split(" ").slice(0, 3).join(" ")
+    }
+    Process {
+        running: true
+        command: [Quickshell.shellPath("scripts/hardware.sh")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const names = {};
+                for (const l of text.trim().split("\n")) {
+                    const c = l.split("|");
+                    if (c[0] === "cpu") {
+                        root.cpuBrand = c[1];
+                        root.cpuName = c[2];
+                    } else if (c[0] === "gpu") {
+                        names[c[1]] = { brand: c[2], name: c[3] };
+                    }
+                }
+                root.gpuNames = names;
+            }
         }
     }
     Process {
@@ -114,12 +159,21 @@ Singleton {
                     } else if (c[0] === "disk") {
                         root.disk = Number(c[1]);
                         root.diskGb = Number(c[2]);
+                        root.diskTotalGb = Number(c[3]);
+                    } else if (c[0] === "freq") {
+                        root.mhz = Number(c[1]);
+                    } else if (c[0] === "nvme") {
+                        root.nvme = Number(c[1]);
                     } else if (c[0] === "gpu") {
-                        const before = root.gpus.find(g => g.name === c[1]);
-                        if (c[2] === "same")
-                            gpus.push(before && !before.asleep ? before : { name: c[1], usage: 0, temp: -1, asleep: false });
-                        else
-                            gpus.push({ name: c[1], usage: Number(c[2]) || 0, temp: c[3] ? Number(c[3]) : -1, asleep: c[2] === "asleep" });
+                        const before = root.gpus.find(g => g.card === c[1]);
+                        const number = x => x && isFinite(x) ? Math.round(Number(x)) : -1;
+                        if (c[2] === "same" && before && !before.asleep) {
+                            gpus.push(before);
+                            continue;
+                        }
+                        const idle = c[2].startsWith("idle:") ? { ms: Number(c[2].slice(5)), time: Date.now() } : null;
+                        gpus.push({ card: c[1], usage: idle ? root.busy(idle.ms, before) : c[2] && isFinite(c[2]) ? Number(c[2]) : -1, temp: number(c[3]),
+                            usedMb: number(c[4]), totalMb: number(c[5]), mhz: number(c[6]), asleep: c[2] === "asleep", idle });
                     } else if (c[0] === "bat") {
                         bat = true;
                         root.battery = Number(c[1]);
