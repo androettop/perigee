@@ -40,6 +40,8 @@ gvfs-gphoto2
 gvfs-afc
 gvfs-smb
 ffmpegthumbnailer
+python-numpy
+python-pillow
 file-roller
 nemo-fileroller
 btop

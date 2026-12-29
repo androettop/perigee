@@ -14,7 +14,7 @@ Hyprland config plus a Quickshell interface, installed on Arch Linux by `install
 - `omf/perigee/`: the fish prompt, an oh-my-fish theme. The installer copies it to `~/.config/omf/themes/`. It uses terminal color names, and `scripts/apply-theme.sh` derives the terminal palette from the accent.
 - `config/quickshell/scripts/apply-theme.sh` also writes the GTK theme, for every GTK 3 app plus rules for Nemo, and `icons.sh` draws its icons. `apps.sh` themes the apps with a style file of their own: libadwaita, Firefox, Qt (through qt6ct), KDE (a `kdeglobals` only our session reads, through `XDG_CONFIG_DIRS`), hyprtoolkit, btop and mpv. It never touches a file the user made. Add a file type there.
 - `hypr/user.lua` and `kitty/user*.conf` belong to the user: loaded if they exist, kept by the installer, never part of this repo.
-- `tools/`: the login screen installer, `keyring.sh`, which opens the password keyring at login, the wallpaper generator, the shader compiler and `emojis.py`, which writes `config/quickshell/data/emojis.txt`.
+- `tools/`: the login screen installer, `keyring.sh`, which opens the password keyring at login, the wallpaper generator, the shader compiler, `thumbnails-3mf.py`, which gives `.3mf` files a thumbnail in the file manager, and `emojis.py`, which writes `config/quickshell/data/emojis.txt`.
 - `vm/`: scripts for the test VM. Not installed.
 
 ## Extras

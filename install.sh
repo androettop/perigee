@@ -134,6 +134,7 @@ cjk_fonts() {
 apps() {
   file_manager
   cjk_fonts
+  /usr/bin/python3 "$source/tools/thumbnails-3mf.py" --install
   default_apps nemo.desktop inode/directory
   default_apps imv-dir.desktop image/{png,jpeg,gif,webp,bmp,tiff,avif,svg+xml}
   default_apps mpv.desktop video/{mp4,webm,x-matroska,quicktime,x-msvideo,mpeg}
